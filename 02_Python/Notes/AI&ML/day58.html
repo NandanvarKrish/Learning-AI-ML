@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 58 — What Is Machine Learning?</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select{
+  padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.solver canvas{display:block; max-width:100%; height:auto; background:#fbf8f1; border-radius:4px; margin-top:12px;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 58 of 210 · Phase 3: Machine Learning</span>
+    <h1>What Is Machine Learning?</h1>
+    <div class="subtitle">~2 hours · Starts Phase 3. Builds on Days 51–57: arrays, DataFrames and cleaned data</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Explain how machine learning differs from writing rules by hand</li>
+        <li>Name features, labels and predictions in a small table</li>
+        <li>Tell supervised learning from unsupervised learning with an example</li>
+        <li>Compute mean squared error and explain what it measures</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Machine learning is a way of building a program from examples rather than from hand-written rules. A spam filter written by hand needs someone to list every suspicious word. A learned filter studies thousands of emails already marked spam or not, and finds the patterns itself. Phase 3 is about that learning step: how a model is fitted, how its errors are measured, and how to tell whether it will work on data it has never seen.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> Rules versus learning</h2>
+  <p>A rule is a fixed decision you write down. A learned rule is a decision whose details, such as a threshold, are chosen from data. The example below has hours studied and whether each student passed. The learning step tries several thresholds and keeps the one that gets the most students right.</p>
+  <pre class="code">hours  = [1, 2, 3, 5, 6, 8]
+passed = [0, 0, 0, 1, 1, 1]
+
+def predict(h, t):
+    return 1 if h >= t else 0
+
+for t in [2, 4, 6]:
+    correct = sum(predict(h, t) == y for h, y in zip(hours, passed))
+    print(t, round(correct / len(hours), 2))</pre>
+  <pre class="output">2 0.67
+4 1.0
+6 0.83
+</pre>
+  <p>A threshold of 2 is too low: it calls two students who failed passes. A threshold of 4 gets all six right. A threshold of 6 misses the student who studied 5 hours. The learning step is the search over thresholds, and the score that guides it is the fraction of correct predictions. Real models search over far more settings, but the idea is the same.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Supervised and unsupervised learning</h2>
+  <p>Most of this phase is supervised learning, where every training row has a known answer. The known answer is the label. Unsupervised learning has no labels: the model looks for structure, such as groups of similar customers.</p>
+  <table>
+    <tr><th>Type</th><th>What the data has</th><th>Example task</th></tr>
+    <tr><td>Supervised</td><td>Inputs and labels</td><td>Predict whether a customer will churn</td></tr>
+    <tr><td>Unsupervised</td><td>Inputs only</td><td>Group customers by buying habits</td></tr>
+  </table>
+  <p>Days 58 to 85 cover supervised learning in depth, including regression and six classifiers. Unsupervised learning arrives later in the phase.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Features, labels and predictions</h2>
+  <p>A machine learning table has rows, which are examples, and columns, which are features and a label. Features are the inputs the model uses. The label is the answer the model learns to predict. A prediction is the model's guess for a row, which can be compared with the true label.</p>
+  <table>
+    <tr><th>Row</th><th>Feature: rooms</th><th>Feature: area (m²)</th><th>Label: price (lakh)</th><th>Prediction</th></tr>
+    <tr><td>1</td><td>2</td><td>60</td><td>45</td><td>44</td></tr>
+    <tr><td>2</td><td>3</td><td>90</td><td>70</td><td>72</td></tr>
+    <tr><td>3</td><td>4</td><td>120</td><td>95</td><td>88</td></tr>
+  </table>
+  <p>Here the features are rooms and area, the label is price, and the prediction is what a model guessed before seeing the label. The gap between prediction and label is the error, and the next section shows how to measure it.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Measuring error with mean squared error</h2>
+  <p>To learn, a model needs a score for how wrong it is. Mean squared error (MSE) takes each error, squares it so that negative and positive errors both count, and averages them. A smaller MSE means better predictions. Below, a model that predicts y = w × x is tried with two values of w.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3])
+y = np.array([2, 4, 6])
+
+for w in [1.5, 2.0]:
+    pred = w * x
+    mse = np.mean((y - pred) ** 2)
+    print(w, round(mse, 4))</pre>
+  <pre class="output">1.5 1.1667
+2.0 0.0
+</pre>
+  <p>With w = 1.5, every prediction is too low, and the average squared error is about 1.1667. With w = 2.0, every prediction matches the labels exactly, so the error is 0. Learning in its simplest form is this: try settings, measure the error, keep the setting that lowers it. The rest of Phase 3 is about doing that search well.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Why unseen data matters</h2>
+  <p>An error measured on the rows the model learned from is only half the story. A model with enough settings can memorise its training rows and score perfectly on them while failing on new rows. For that reason, Phase 3 always holds back some data for testing. Day 60 covers the train/test split in detail, and Day 61 covers the other measures of error.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — a learned threshold for a pass/fail label</p>
+    <pre class="code">hours  = [1, 2, 3, 5, 6, 8]
+passed = [0, 0, 0, 1, 1, 1]
+
+best_t, best_acc = None, -1
+for t in range(1, 10):
+    correct = sum((h >= t) == (y == 1) for h, y in zip(hours, passed))
+    acc = correct / len(hours)
+    if acc > best_acc:
+        best_t, best_acc = t, acc
+
+print(best_t, round(best_acc, 2))</pre>
+    <pre class="output">4 1.0</pre>
+    <p>The loop tries every threshold from 1 to 9 and keeps the best. Threshold 4 is the first to reach 100% accuracy on these six rows. The rule was not written by a person: the data chose 4. Note that this accuracy is measured on the same rows the threshold was chosen from, which is the trap Section 06 warned about.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — is a fixed rule enough?</p>
+    <pre class="code">amounts = [120, 150, 980, 1200, 400, 2400]
+flags = [a > 1000 for a in amounts]
+print(sum(flags))</pre>
+    <pre class="output">2</pre>
+    <p>A simple rule flags two orders above 1000: 1200 and 2400. For a clear cut-off like this, a fixed rule is the right tool, and a model would add complexity without benefit. Machine learning earns its place when the boundary is not known in advance and must be learned from examples.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Calling any code that makes a decision machine learning.</strong> A fixed if-statement is a rule. Machine learning means the decision details come from data.</p>
+    <p><strong>Mistake 2 — Reporting accuracy on the training rows only.</strong> A high score on the rows used to choose the model is not evidence that it generalises.</p>
+    <p><strong>Mistake 3 — Confusing features with labels.</strong> The label is the answer. Never use it as an input, or the model learns to copy the answer.</p>
+    <p><strong>Mistake 4 — Assuming more settings always help.</strong> A model with more freedom can fit noise. Simpler models often generalise better.</p>
+    <p><strong>Mistake 5 — Reading a model as understanding cause.</strong> A learned threshold shows a pattern in the data, not why the pattern exists.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Threshold explorer (interactive)</h2>
+  <p>The six students from Section 02 are below. Move the slider to choose a threshold, and the explorer predicts pass when hours are at or above it. It shows the accuracy and which students are wrong, so you can find the best threshold by hand.</p>
+  <div class="solver">
+    <h3>predict 1 if hours &gt;= t</h3>
+    <div class="solver-row">
+      t =
+      <input type="range" id="thRange" min="1" max="9" value="4" aria-label="threshold">
+      <span id="thValue" class="hi">4</span>
+    </div>
+    <div class="solver-out" id="thOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output (work on paper first)</h2>
+  <p>Predict each output, then press <em>Reveal</em>.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quick self-check (8 questions)</h2>
+  <p>Pick one answer per question. Feedback appears straight away.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead:</strong> On Day 59 you follow the full machine learning workflow, from framing a question and preparing data through to training and checking a model. Today's idea of choosing settings from data, then measuring error, is the core of every step in that workflow.</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 58 of 210 · AI &amp; ML Study Plan · Phase 3: Machine Learning</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Threshold explorer ----------
+  const hours = [1, 2, 3, 5, 6, 8];
+  const passed = [0, 0, 0, 1, 1, 1];
+  const range = document.getElementById('thRange');
+  const thValue = document.getElementById('thValue');
+  const thOut = document.getElementById('thOut');
+
+  function render(){
+    const t = Number(range.value);
+    thValue.textContent = String(t);
+    const preds = hours.map(function(h){ return h >= t ? 1 : 0; });
+    const wrongHours = [];
+    let correct = 0;
+    preds.forEach(function(p, i){
+      if (p === passed[i]) correct++;
+      else wrongHours.push(hours[i]);
+    });
+    const acc = correct / hours.length;
+    let html = 'accuracy: <span class="hi">' + acc.toFixed(2) + '</span> (' + correct + ' of ' + hours.length + ' correct)<br>';
+    html += 'predictions: [' + preds.join(', ') + ']<br>';
+    html += 'labels: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[' + passed.join(', ') + ']<br>';
+    html += wrongHours.length === 0
+      ? '<span class="ok">All six students predicted correctly.</span>'
+      : '<span class="warn">Wrong for hours: ' + wrongHours.join(', ') + '</span>';
+    thOut.innerHTML = html;
+  }
+  range.addEventListener('input', render);
+  render();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "hours = [1, 2, 3, 5, 6, 8]\npassed = [0, 0, 0, 1, 1, 1]\nprint(sum(1 for h, y in zip(hours, passed) if (h >= 4) == (y == 1)))", a: "6" },
+    { q: "print(sum(1 for h, y in zip([1, 2, 3, 5], [0, 0, 0, 1]) if (h >= 2) == (y == 1)))", a: "2" },
+    { q: "import numpy as np\nprint(np.mean((np.array([2, 4]) - np.array([1, 3])) ** 2))", a: "1.0" },
+    { q: "import numpy as np\nprint(round(np.mean(np.abs(np.array([1, 2, 3]) - np.array([1, 2, 5]))), 2))", a: "0.67" },
+    { q: "labels = [\"spam\", \"ham\", \"spam\"]\nprint(labels.count(\"spam\"))", a: "2" },
+    { q: "x = [10, 20, 30]\nprint(x[1:])", a: "[20, 30]" },
+    { q: "def rule(a):\n    return \"flag\" if a > 1000 else \"ok\"\nprint([rule(a) for a in [500, 1500]])", a: "['ok', 'flag']" },
+    { q: "import numpy as np\nprint(np.array([1, 2, 3]) * 2)", a: "[2 4 6]" },
+    { q: "w = 3\nprint([w * x for x in [1, 2]])", a: "[3, 6]" },
+    { q: "data = {\"y\": [1, 0, 1, 1]}\nprint(sum(data[\"y\"]) / len(data[\"y\"]))", a: "0.75" },
+    { q: "hours = [1, 2, 3]\nprint(list(zip(hours, [0, 1, 1])))", a: "[(1, 0), (2, 1), (3, 1)]" },
+    { q: "a = [5, 7]\nprint(max(a) - min(a))", a: "2" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can say what machine learning learns from data that a fixed rule does not",
+    "I can name the features, label and prediction in a small table",
+    "I can tell supervised learning from unsupervised learning with an example",
+    "I can compute mean squared error for a set of predictions",
+    "I can explain why a model must be tested on rows it did not learn from"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function update(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 59.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 59.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', update);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  update();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "What does machine learning learn from?",
+      opts: ["Hand-written rules only", "The file name", "Examples of inputs and outcomes", "Random guesses only"],
+      correct: 2,
+      explain: "A model is fitted to examples, so its decisions come from the data."
+    },
+    {
+      q: "What does supervised learning need?",
+      opts: ["No data at all", "Only images", "Labels for the outcome", "Only text"],
+      correct: 2,
+      explain: "Each training row has a known answer, the label, that the model learns to predict."
+    },
+    {
+      q: "What is a feature?",
+      opts: ["An input column the model uses", "The label", "The prediction score", "The file name"],
+      correct: 0,
+      explain: "Features are the inputs. The label is the answer the model is trying to match."
+    },
+    {
+      q: "What is the label?",
+      opts: ["An input column", "The target the model learns to predict", "A histogram bin", "A train/test split"],
+      correct: 1,
+      explain: "The label is the known outcome in each training row."
+    },
+    {
+      q: "What does mean squared error measure?",
+      opts: [
+        "How far the predictions are from the true values",
+        "The file size",
+        "The number of rows",
+        "The number of bins"
+      ],
+      correct: 0,
+      explain: "MSE squares each error and averages them, so a smaller value means better predictions."
+    },
+    {
+      q: "What is unsupervised learning?",
+      opts: [
+        "Learning that requires labels",
+        "The same as a fixed rule",
+        "Learning that only works on images",
+        "Learning that finds structure without labels"
+      ],
+      correct: 3,
+      explain: "Unsupervised methods look for groups or patterns in inputs that have no labels."
+    },
+    {
+      q: "Why is a learned threshold different from a hand-written one?",
+      opts: [
+        "It never changes",
+        "It needs no data",
+        "It is chosen from examples to fit the data",
+        "It always equals zero"
+      ],
+      correct: 2,
+      explain: "The threshold is set by searching over values and keeping the one that fits the examples best."
+    },
+    {
+      q: "Why should a model not be judged only on the rows it learned from?",
+      opts: [
+        "Pandas forbids it",
+        "It runs too slowly",
+        "The score is always wrong",
+        "It may memorise those rows, so unseen rows are needed"
+      ],
+      correct: 3,
+      explain: "A model can score well on rows it has seen and still fail on new rows."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 59.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>
