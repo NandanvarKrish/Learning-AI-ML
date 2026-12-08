@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 59 — The ML Workflow</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select{
+  padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.solver canvas{display:block; max-width:100%; height:auto; background:#fbf8f1; border-radius:4px; margin-top:12px;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 59 of 210 · Phase 3: Machine Learning</span>
+    <h1>The ML Workflow</h1>
+    <div class="subtitle">~2 hours · Builds on Day 58 (features, labels, MSE) and Day 57 (cleaning and checks)</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>List the steps of a machine learning project in order, from question to monitoring</li>
+        <li>Frame a question with a clear target and a success measure</li>
+        <li>Split data before any step that learns from it, and say why</li>
+        <li>Compare a model with a simple baseline on held-out data</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Most failed machine learning projects do not fail because the algorithm was weak. They fail because a step was skipped or done in the wrong order: the question was vague, the data was split too late, or the result was never compared with something simple. The ML workflow is a checklist that keeps those mistakes out. Each step in this lesson connects to a day you have already studied, and each one has a check that tells you whether to move on.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> The steps in order</h2>
+  <p>A typical project follows the same sequence, whatever the algorithm. The table lists each step, what it produces, and the check before you move on.</p>
+  <table>
+    <tr><th>Step</th><th>What you do</th><th>Check before moving on</th></tr>
+    <tr><td>1. Frame</td><td>State the question, the target and the action it supports</td><td>Can you name the label and how success is measured?</td></tr>
+    <tr><td>2. Collect</td><td>Gather the rows and columns that could help</td><td>Do you know where each column comes from?</td></tr>
+    <tr><td>3. Explore and clean</td><td>Inspect, fix gaps, check for rare classes (Days 53–57)</td><td>Have you printed shape, missing counts and class counts?</td></tr>
+    <tr><td>4. Split</td><td>Set aside test rows that the model will not see while learning</td><td>Is the split made before any fitting?</td></tr>
+    <tr><td>5. Baseline and train</td><td>Build a simple benchmark, then a real model</td><td>Does the model beat the baseline on training rows?</td></tr>
+    <tr><td>6. Evaluate</td><td>Score the model on the held-out test rows</td><td>Is the test score close to the training score?</td></tr>
+    <tr><td>7. Deploy and monitor</td><td>Put the model to use, then watch its results over time</td><td>Are you tracking the same measure as in step 6?</td></tr>
+  </table>
+  <p>Steps 4 and 6 are the ones most often done wrongly. A split made after cleaning, or a test score checked many times until it looked good, makes the final number unreliable.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Framing the question</h2>
+  <p>A good frame has three parts: the target (the label), the measure of success, and the decision the prediction will support. A model that predicts something nobody acts on is wasted effort.</p>
+  <div class="key">
+    <strong class="label">Example frame</strong>
+    Target: will a customer stop buying within 30 days (yes or no)? Measure: how many of the true leavers the model finds, and how many of its warnings are right. Decision: which customers the retention team calls this week.
+  </div>
+  <p>Notice that the frame already tells you which measures matter. Day 61 covers those measures in detail. For now, the point is to write the frame down before opening the data, so that every later step has something to be judged against.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Split before you learn</h2>
+  <p>Split the rows into training and test sets before any step that learns from the data: fitting a scaler, choosing a threshold, filling a median, or training a model. The test rows are then kept out of every decision until the final evaluation. If the data is sorted, for example by date or by label, shuffle the rows before splitting, so that both parts see a mix.</p>
+  <pre class="code">rows = list(range(10))
+train, test = rows[:8], rows[8:]
+print(len(train), len(test))
+print(test)</pre>
+  <pre class="output">8 2
+[8, 9]</pre>
+  <p>An 8-to-2 split keeps 80% of the rows for learning and 20% for the final check. The same idea applies to a real DataFrame, where you would select the rows by index. The exact proportion is a choice, and Day 60 covers how it affects the result.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Fit preprocessing on training rows only</h2>
+  <p>Anything that learns a number from the data, such as a mean, a median or a scale, must be computed on the training rows. Then the same number is applied to the test rows. Computing it on all rows lets the test set leak into training.</p>
+  <pre class="code">import numpy as np
+
+train = np.array([10, 20, 30, 40])
+test = np.array([50])
+
+mu = train.mean()
+print(mu)
+print(test - mu)</pre>
+  <pre class="output">25.0
+[25.]</pre>
+  <p>The centre is set from the training rows alone, at 25.0. The test value 50 is then expressed relative to that centre, as 25 above it. If the mean had been computed over training and test rows together, the centre would have moved, and the test result would have been slightly flattered.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Compare with a baseline</h2>
+  <p>A baseline is the simplest reasonable prediction, such as always predicting the training mean. A real model is only worth using if it beats the baseline on the test rows. Without a baseline, an error of 300 could look fine or terrible, and you would have no way to tell.</p>
+  <pre class="code">import numpy as np
+
+y_train = np.array([10, 20, 30, 40, 60])
+y_test = np.array([12, 18, 50])
+
+baseline = y_train.mean()
+mse = np.mean((y_test - baseline) ** 2)
+print(baseline, round(mse, 2))</pre>
+  <pre class="output">32.0 306.67</pre>
+  <p>The baseline predicts 32.0 for every test row, and its mean squared error on the test rows is 306.67. That number is the bar. A model with a test error of 400 would be worse than simply guessing the average, which is a finding worth knowing before you deploy anything.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — split first, then look at the training rows</p>
+    <pre class="code">import numpy as np
+
+y = np.array([0, 0, 0, 0, 1, 0, 1, 0, 0, 0])
+train, test = y[:8], y[8:]
+
+print(train.mean(), test.tolist())</pre>
+    <pre class="output">0.25 [0, 0]</pre>
+    <p>The split is made before anything is measured. The training rows have a churn rate of 0.25. The test set has only two rows, and both are zeros. A baseline scored on two rows tells you very little, so the next step would be to collect more rows before trusting any comparison. Small test sets are a common reason a good-looking result does not hold up.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — a frame that names the measure before the data</p>
+    <pre class="code">calls = 50
+leavers_called = 18
+leavers_total = 30
+
+print(round(leavers_called / calls, 2), round(leavers_called / leavers_total, 2))</pre>
+    <pre class="output">0.36 0.6</pre>
+    <p>The retention team calls 50 customers, and 18 of them are leavers, so 36% of the calls go to the right people. The model finds 18 of the 30 leavers, which is 60% of them. Both numbers come straight from the frame: the calls are the decision, and the share of leavers found is the success measure.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Splitting after preprocessing.</strong> If the fill value or scale came from all rows, the test set has already influenced training.</p>
+    <p><strong>Mistake 2 — Skipping the baseline.</strong> Without it, you cannot tell whether a score is good.</p>
+    <p><strong>Mistake 3 — Choosing the model by its test score.</strong> If you try many models and keep the best test score, the test set has become part of training.</p>
+    <p><strong>Mistake 4 — Starting to model before framing.</strong> Without a target and a decision, it is unclear which result counts as success.</p>
+    <p><strong>Mistake 5 — Stopping at deployment.</strong> Customer behaviour and data sources change. Keep tracking the same measure after the model goes live.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Baseline comparison (interactive)</h2>
+  <p>The training values and test values from Section 06 are below. Choose a prediction rule for the baseline: the training mean or the training median. The explorer predicts that value for every test row, and shows the test error. Lower is better.</p>
+  <div class="solver">
+    <h3>predict the training centre for every test row</h3>
+    <div class="solver-row">
+      rule
+      <select id="blRule" aria-label="baseline rule">
+        <option value="mean">training mean</option>
+        <option value="median">training median</option>
+      </select>
+    </div>
+    <button id="blBtn" type="button">Compare</button>
+    <div class="solver-out" id="blOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output (work on paper first)</h2>
+  <p>Predict each output, then press <em>Reveal</em>.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quick self-check (8 questions)</h2>
+  <p>Pick one answer per question. Feedback appears straight away.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead:</strong> On Day 60 you look at the train/test split in detail: how the proportion affects the result, and what overfitting and underfitting look like when the training and test scores disagree.</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 59 of 210 · AI &amp; ML Study Plan · Phase 3: Machine Learning</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Baseline comparison ----------
+  const yTrain = [10, 20, 30, 40, 60];
+  const yTest = [12, 18, 50];
+  const blBtn = document.getElementById('blBtn');
+  const blOut = document.getElementById('blOut');
+
+  function mean(v){ return v.reduce(function(a, b){ return a + b; }, 0) / v.length; }
+  function median(v){
+    const s = v.slice().sort(function(a, b){ return a - b; });
+    const n = s.length;
+    return n % 2 === 0 ? (s[n / 2 - 1] + s[n / 2]) / 2 : s[(n - 1) / 2];
+  }
+  function testMse(pred){
+    return yTest.reduce(function(acc, y){ return acc + (y - pred) * (y - pred); }, 0) / yTest.length;
+  }
+
+  function compare(){
+    const rule = document.getElementById('blRule').value;
+    const mseMean = testMse(mean(yTrain));
+    const mseMedian = testMse(median(yTrain));
+    const pred = rule === 'mean' ? mean(yTrain) : median(yTrain);
+    const mse = rule === 'mean' ? mseMean : mseMedian;
+    let html = 'prediction for every test row: <span class="hi">' + pred.toFixed(1) + '</span><br>';
+    html += 'test mean squared error: <span class="hi">' + mse.toFixed(2) + '</span><br>';
+    html += '<span class="ok">both rules: mean ' + mseMean.toFixed(2) + ' | median ' + mseMedian.toFixed(2) + '</span><br>';
+    html += mseMedian < mseMean
+      ? 'On these rows the median is the better baseline, because the 60 in training pulls the mean up.'
+      : 'On these rows the mean is the better baseline.';
+    blOut.innerHTML = html;
+  }
+  blBtn.addEventListener('click', compare);
+  compare();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "rows = list(range(10))\nprint(len(rows[:8]))", a: "8" },
+    { q: "rows = list(range(10))\nprint(rows[8:])", a: "[8, 9]" },
+    { q: "import numpy as np\nprint(np.mean([2, 4, 6]))", a: "4.0" },
+    { q: "import numpy as np\nprint(np.array([3.0]) - 1)", a: "[2.]" },
+    { q: "y_test = [12, 18]\npred = 15\nprint(sum((y - pred) ** 2 for y in y_test) / len(y_test))", a: "9.0" },
+    { q: "data = [1, 2, 3, 4, 5]\nprint(data[:3])", a: "[1, 2, 3]" },
+    { q: "train = [1, 2, 3]\nprint(sum(train) / len(train))", a: "2.0" },
+    { q: "print(len([1, 2, 3, 4, 5]) - 4)", a: "1" },
+    { q: "def baseline(y):\n    return sum(y) / len(y)\nprint(baseline([2, 4, 9]))", a: "5.0" },
+    { q: "import numpy as np\nprint(np.median([2, 4, 9]))", a: "4.0" },
+    { q: "steps = [\"frame\", \"split\", \"train\"]\nprint(steps.index(\"split\"))", a: "1" },
+    { q: "x = [0, 1, 2]\nprint([v * 10 for v in x if v > 0])", a: "[10, 20]" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can list the steps of an ML workflow in order, from framing to monitoring",
+    "I can frame a question with a clear target and a success measure",
+    "I can split the data before any step that learns from it, and say why",
+    "I can fit preprocessing on the training rows only and apply it to the test rows",
+    "I can compare a model with a simple baseline on the test rows"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function update(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 60.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 60.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', update);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  update();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "What is the first step of the ML workflow?",
+      opts: ["Train a model", "Frame the question, target and success measure", "Deploy the model", "Plot the test set"],
+      correct: 1,
+      explain: "Without a target and a success measure, later steps have nothing to be judged against."
+    },
+    {
+      q: "When should the train/test split happen?",
+      opts: [
+        "After choosing the best model on the test set",
+        "Before any step that learns from the data",
+        "Only after deployment",
+        "Never"
+      ],
+      correct: 1,
+      explain: "Splitting first keeps the test rows out of every learning decision."
+    },
+    {
+      q: "Why compute a scaling mean from the training rows only?",
+      opts: [
+        "It is faster",
+        "It keeps test information out of training",
+        "It removes missing values",
+        "Test rows cannot be numbers"
+      ],
+      correct: 1,
+      explain: "If the test rows were included, the test set would influence the numbers used in training."
+    },
+    {
+      q: "What is a baseline for?",
+      opts: [
+        "Making the code shorter",
+        "A simple benchmark that a real model must beat",
+        "Replacing the test set",
+        "Choosing the file name"
+      ],
+      correct: 1,
+      explain: "A baseline gives a reference score, so you know whether a model adds anything."
+    },
+    {
+      q: "What does monitoring a deployed model involve?",
+      opts: [
+        "Checking performance over time, since data can change",
+        "Deleting the test set",
+        "Retraining once and stopping",
+        "Hiding the predictions"
+      ],
+      correct: 0,
+      explain: "Behaviour and data sources change, so the same measure should be tracked after launch."
+    },
+    {
+      q: "Which rows are used to make learning decisions?",
+      opts: ["The test rows", "The training rows", "The deployment log", "The raw file"],
+      correct: 1,
+      explain: "Learning uses the training rows. The test rows are kept for the final check."
+    },
+    {
+      q: "Why shuffle sorted data before splitting?",
+      opts: [
+        "To remove the labels",
+        "So both parts see a mix of rows, not one kind",
+        "To make the file larger",
+        "Pandas requires it"
+      ],
+      correct: 1,
+      explain: "If the data is sorted, a simple split can give the training set one kind of row and the test set another."
+    },
+    {
+      q: "Which practice makes the test score less reliable?",
+      opts: [
+        "Reporting the test score once, at the end",
+        "Trying many models and picking the best test score",
+        "Saving the predictions to a file",
+        "Printing the shape of the data"
+      ],
+      correct: 1,
+      explain: "Picking the best of many test scores quietly turns the test set into part of training."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 60.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>
