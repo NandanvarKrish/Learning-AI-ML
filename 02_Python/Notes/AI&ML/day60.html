@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 60 — Train/Test Split, Overfitting &amp; Underfitting</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select{
+  padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.solver canvas{display:block; max-width:100%; height:auto; background:#fbf8f1; border-radius:4px; margin-top:12px;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 60 of 210 · Phase 3: Machine Learning</span>
+    <h1>Train/Test Split, Overfitting &amp; Underfitting</h1>
+    <div class="subtitle">~2 hours · Builds on Day 59 (split first, baseline) and Day 58 (MSE)</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Split rows into training and test sets in the right proportion for the data size</li>
+        <li>Read the training and test scores together to spot underfitting and overfitting</li>
+        <li>Explain why a model that memorises has near-zero training error but a larger test error</li>
+        <li>Say why a very small test set gives an unreliable score</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Every model can be made to look good on the rows it learned from. The only honest test is the rows it did not see. The train/test split is how you hold rows back, and reading the training score next to the test score is how you tell whether the model has learned the real pattern, memorised the training rows, or failed to learn anything useful. Most problems in the rest of Phase 3 come down to reading that pair of numbers correctly.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> Splitting the rows</h2>
+  <p>Shuffle the rows, then take the first part for training and the rest for testing. The common proportions are 80/20 and 70/30. With very little data, a larger test share is needed for the test score to mean anything. Below, 10 rows are split 7 for training and 3 for testing, using a fixed shuffled order so that the result is the same every time.</p>
+  <pre class="code">order = [3, 7, 0, 9, 1, 5, 8, 2, 6, 4]
+train = order[:7]
+test = order[7:]
+
+print(len(train), len(test))
+print(sorted(test))</pre>
+  <pre class="output">7 3
+[2, 4, 6]
+</pre>
+  <p>Seven rows train the model and three test it. The test rows are sorted here only so that they are easy to read. The split is made before any learning, as on Day 59. For a real DataFrame you would select the same rows by position.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Reading the training and test scores together</h2>
+  <p>The gap between the two scores is the main signal. Compare them with the baseline, too: a model that does not beat the baseline on test rows has not learned anything worth keeping.</p>
+  <table>
+    <tr><th>Training error</th><th>Test error</th><th>What it means</th></tr>
+    <tr><td>High</td><td>High</td><td>Underfitting: the model is too simple to capture the pattern</td></tr>
+    <tr><td>Very low</td><td>Much higher</td><td>Overfitting: the model has memorised the training rows</td></tr>
+    <tr><td>Low</td><td>Low, close to training</td><td>A good fit: the pattern carries over to new rows</td></tr>
+  </table>
+  <p>Error here means the same thing as on Day 58: a measure such as mean squared error, where lower is better. The training error describes how well the model fits what it saw. The test error describes how well it will do on new rows.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Underfitting: a model too simple for the pattern</h2>
+  <p>Take five points that follow a curve, with y high at both ends and low in the middle. A model that always predicts the average cannot follow that shape, so both its training error and its test error will be high.</p>
+  <pre class="code">import numpy as np
+
+y = np.array([4, 1, 0, 1, 4])
+pred = y.mean()
+print(pred, np.mean((y - pred) ** 2))</pre>
+  <pre class="output">2.0 2.8</pre>
+  <p>The constant prediction of 2.0 misses the shape of the data by about 2.8 in mean squared error, on the very rows it was given. Because the error is high on training rows too, the problem is not that the test set is unlucky. The model is underfitting: it lacks the capacity to learn the pattern at all, so the fix is a more flexible model, not more data.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Overfitting: a model that memorises</h2>
+  <p>Now take a model that stores the training points and, for any new input, returns the output of the nearest stored point. On its own training rows it is perfect, because it has seen each one. On a new row, it copies a neighbour, and the copy can be off.</p>
+  <pre class="code">import numpy as np
+
+x_train = np.array([1, 2, 3, 4])
+y_train = np.array([2.1, 3.9, 6.2, 7.8])
+x_test = np.array([2.2])
+y_test = np.array([4.4])
+
+def memo(x):
+    idx = np.argmin(np.abs(x_train - x))
+    return y_train[idx]
+
+train_pred = np.array([memo(x) for x in x_train])
+test_pred = np.array([memo(x) for x in x_test])
+print(np.mean((y_train - train_pred) ** 2), np.mean((y_test - test_pred) ** 2))</pre>
+  <pre class="output">0.0 0.25</pre>
+  <p>Training error is exactly zero, because each training row is its own nearest neighbour. The one test row, at x = 2.2, is copied from the stored point at x = 2, which gives 3.9 instead of 4.4, and the squared error is 0.25. The gap between 0.0 and 0.25 is the signature of overfitting. Note that a single test row is too few to be confident about the size of the gap; the sign of the pattern is what matters here.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Finding the balance</h2>
+  <p>Adding flexibility usually lowers training error at first. Past a point, it keeps lowering training error while the test error rises. The useful model sits where the test error is lowest. The table below is illustrative, showing how the two errors might move as a model becomes more flexible.</p>
+  <table>
+    <tr><th>Model flexibility</th><th>Training error</th><th>Test error</th><th>Reading</th></tr>
+    <tr><td>Very simple</td><td>2.8</td><td>3.0</td><td>Underfitting</td></tr>
+    <tr><td>Moderate</td><td>0.6</td><td>0.8</td><td>Good fit</td></tr>
+    <tr><td>Very flexible</td><td>0.0</td><td>5.0</td><td>Overfitting</td></tr>
+  </table>
+  <p>The moderate model is the one to choose: its test error is the lowest of the three. The very flexible model looks best on the training rows, which is exactly why the training score alone cannot choose a model.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — reading the gap between training and test error</p>
+    <pre class="code">train_mse = 0.3
+test_mse = 3.1
+
+gap = round(test_mse - train_mse, 1)
+print(gap, "overfitting likely" if gap > 1.0 else "gap acceptable")</pre>
+    <pre class="output">2.8 overfitting likely</pre>
+    <p>The test error is more than nine times the training error, so the model has probably memorised part of the training rows. The cut-off of 1.0 is a rule of thumb, not a law. What counts as a large gap depends on the scale of the error, so compare it with the baseline as well.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — choosing the split for 1000 orders</p>
+    <pre class="code">orders = 1000
+test = int(orders * 0.2)
+print(orders - test, test)</pre>
+    <pre class="output">800 200</pre>
+    <p>An 80/20 split of 1000 orders gives 800 for learning and 200 for the final check, which is enough rows for a stable test score. The same 20% of 50 orders would give only 10 test rows, and a score built on 10 rows can swing a long way with a different sample.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Judging a model by its training score.</strong> A perfect training score is what a memoriser produces. Always look at the test score too.</p>
+    <p><strong>Mistake 2 — Tuning on the test set.</strong> Each change made to beat the test score turns the test set into part of training.</p>
+    <p><strong>Mistake 3 — Making the test set too small.</strong> A handful of rows can make any model look good or bad.</p>
+    <p><strong>Mistake 4 — Choosing complexity to maximise training accuracy.</strong> The most flexible model always wins on training rows, and often loses on new ones.</p>
+    <p><strong>Mistake 5 — Assuming more data fixes everything.</strong> More data helps overfitting. A model that is too simple for the pattern needs a more flexible model, not more rows.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Split explorer (interactive)</h2>
+  <p>Twenty rows are below, numbered 1 to 20. Choose the share held out for testing, and the explorer shows how many rows train and test the model, and whether the test set is large enough to trust.</p>
+  <div class="solver">
+    <h3>train_test_split(rows, test_share)</h3>
+    <div class="solver-row">
+      test share
+      <select id="spShare" aria-label="test share">
+        <option value="0.1">10%</option>
+        <option value="0.2" selected>20%</option>
+        <option value="0.3">30%</option>
+        <option value="0.5">50%</option>
+      </select>
+    </div>
+    <button id="spBtn" type="button">Split</button>
+    <div class="solver-out" id="spOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output (work on paper first)</h2>
+  <p>Predict each output, then press <em>Reveal</em>.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quick self-check (8 questions)</h2>
+  <p>Pick one answer per question. Feedback appears straight away.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead:</strong> On Day 61 you learn the evaluation metrics that go beyond mean squared error, including the ones used for classification. Those metrics are what you compare between the training and test rows today.</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 60 of 210 · AI &amp; ML Study Plan · Phase 3: Machine Learning</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Split explorer ----------
+  const rows = [];
+  for (let i = 1; i <= 20; i++) rows.push(i);
+  const spBtn = document.getElementById('spBtn');
+  const spOut = document.getElementById('spOut');
+
+  function split(){
+    const share = Number(document.getElementById('spShare').value);
+    const testN = Math.round(rows.length * share);
+    const trainN = rows.length - testN;
+    let html = 'train rows: <span class="hi">' + trainN + '</span><br>';
+    html += 'test rows: <span class="hi">' + testN + '</span><br>';
+    html += testN < 5
+      ? '<span class="warn">Only ' + testN + ' test rows. The test score could change a lot with a different sample.</span>'
+      : '<span class="ok">Enough test rows to give a steadier score.</span>';
+    spOut.innerHTML = html;
+  }
+  spBtn.addEventListener('click', split);
+  split();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "rows = list(range(20))\nprint(len(rows[:14]), len(rows[14:]))", a: "14 6" },
+    { q: "import numpy as np\ny = np.array([1, 3])\nprint(np.mean((y - 2) ** 2))", a: "1.0" },
+    { q: "import numpy as np\nprint(np.array([1, 2, 3]).mean())", a: "2.0" },
+    { q: "train = [1, 2, 3]\ntest = [4]\nprint(len(train) + len(test))", a: "4" },
+    { q: "order = [2, 0, 1]\nprint(order[:2])", a: "[2, 0]" },
+    { q: "def memo(x, data):\n    return data[x]\nprint(memo(1, {1: \"a\"}))", a: "a" },
+    { q: "y = [0, 0, 1, 1]\nprint(sum(y) / len(y))", a: "0.5" },
+    { q: "n = 50\nprint(int(n * 0.2))", a: "10" },
+    { q: "import numpy as np\nprint(np.argmin([4, 1, 3]))", a: "1" },
+    { q: "print(max(0.4, 0.9))", a: "0.9" },
+    { q: "print(round(10 / 4, 1))", a: "2.5" },
+    { q: "import numpy as np\nprint(np.abs(-3) + np.abs(2))", a: "5" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can split rows into training and test sets in a proportion that suits the data size",
+    "I can read the training and test scores together to spot underfitting and overfitting",
+    "I can explain why a memorising model has near-zero training error and higher test error",
+    "I can say why a very small test set gives an unreliable score",
+    "I can name the signs of a good fit"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function update(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 61.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 61.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', update);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  update();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "Why hold back test rows before training?",
+      opts: [
+        "To make the file smaller",
+        "To measure performance on rows the model did not learn from",
+        "To remove the labels",
+        "Because the model requires it"
+      ],
+      correct: 1,
+      explain: "Only rows the model has not seen give an honest estimate of how it will do on new data."
+    },
+    {
+      q: "Training score is high but test score is low. What is this?",
+      opts: ["Underfitting", "Overfitting", "A perfect fit", "Missing labels"],
+      correct: 1,
+      explain: "The model has learned the training rows, including their noise, and does not carry the pattern over."
+    },
+    {
+      q: "Both training and test scores are poor. What is this most likely?",
+      opts: ["Overfitting", "Underfitting", "A good fit", "Too many rows"],
+      correct: 1,
+      explain: "A model that is too simple cannot capture the pattern, so it does badly on both sets."
+    },
+    {
+      q: "What is a symptom of memorisation?",
+      opts: [
+        "Training error near zero, with a much larger test error",
+        "Both errors equal and high",
+        "Zero rows in the test set",
+        "A constant prediction"
+      ],
+      correct: 0,
+      explain: "Memorising gives perfect training rows and poor results on new rows."
+    },
+    {
+      q: "Why is a two-row test set unreliable?",
+      opts: [
+        "It is too large",
+        "Its score could change a lot with a different set of rows",
+        "Pandas cannot read it",
+        "It always gives zero"
+      ],
+      correct: 1,
+      explain: "With so few rows, one unusual row can dominate the score."
+    },
+    {
+      q: "Which split is a common starting point?",
+      opts: [
+        "0% test",
+        "About 80/20 or 70/30, depending on the data size",
+        "100% test",
+        "Always 50 test rows"
+      ],
+      correct: 1,
+      explain: "80/20 and 70/30 are common, and the right choice depends on how many rows you have."
+    },
+    {
+      q: "Why does adding more data often reduce overfitting?",
+      opts: [
+        "It makes the labels easier to read",
+        "It gives the model more varied examples to learn the real pattern from",
+        "It removes the test set",
+        "It shortens training"
+      ],
+      correct: 1,
+      explain: "With more varied rows, memorising fails, so the model has to learn what carries over."
+    },
+    {
+      q: "Which result is a good sign?",
+      opts: [
+        "Training and test scores are close, and both acceptable",
+        "Training score 100% and test score 40%",
+        "The test set is larger than the training set by mistake",
+        "No test score is reported"
+      ],
+      correct: 0,
+      explain: "Close scores that meet the target suggest the pattern carries over to new rows."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 61.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>
