@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 61 — Evaluation Metrics</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select{
+  padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.solver canvas{display:block; max-width:100%; height:auto; background:#fbf8f1; border-radius:4px; margin-top:12px;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 61 of 210 · Phase 3: Machine Learning</span>
+    <h1>Evaluation Metrics</h1>
+    <div class="subtitle">~2 hours · Builds on Day 60 (train/test scores) and Day 58 (MSE)</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Fill a confusion matrix from true and predicted labels</li>
+        <li>Compute accuracy, precision, recall and F1 from its counts</li>
+        <li>Explain how moving the decision threshold trades precision against recall</li>
+        <li>Compute MAE, MSE and R² for a regression, and choose a metric from the cost of errors</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>A metric is the score you use to decide whether a model is good enough, and which of two models to keep. Choosing the wrong one can hide a serious failure. On Day 60, accuracy on an imbalanced dataset could look excellent while the model caught none of the rare cases. Today you learn the measures that expose that failure, and how to pick the one that matches what a wrong prediction costs.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> The confusion matrix</h2>
+  <p>For a yes/no classifier, each prediction falls into one of four boxes. A <strong>true positive</strong> is a positive case predicted positive. A <strong>false positive</strong> is a negative case predicted positive, a false alarm. A <strong>false negative</strong> is a positive case predicted negative, a miss. A <strong>true negative</strong> is a negative case predicted negative.</p>
+  <table>
+    <tr><th></th><th>Predicted positive</th><th>Predicted negative</th></tr>
+    <tr><td><strong>Actually positive</strong></td><td>TP (found)</td><td>FN (missed)</td></tr>
+    <tr><td><strong>Actually negative</strong></td><td>FP (false alarm)</td><td>TN (correctly ignored)</td></tr>
+  </table>
+  <pre class="code">import numpy as np
+
+y_true = np.array([1, 1, 1, 1, 0, 0, 0, 0, 0, 0])
+y_pred = np.array([1, 1, 0, 0, 1, 0, 0, 0, 0, 0])
+
+tp = np.sum((y_pred == 1) & (y_true == 1))
+fp = np.sum((y_pred == 1) & (y_true == 0))
+fn = np.sum((y_pred == 0) & (y_true == 1))
+tn = np.sum((y_pred == 0) & (y_true == 0))
+print(tp, fp, fn, tn)</pre>
+  <pre class="output">2 1 2 5</pre>
+  <p>Two of the four real positives were found, two were missed, and one negative was flagged in error. The counts always add up to the number of rows, here 2 + 1 + 2 + 5 = 10. Every metric in this lesson is a ratio of these four numbers.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Accuracy, precision, recall and F1</h2>
+  <p>Each metric answers a different question about the same four counts.</p>
+  <table>
+    <tr><th>Metric</th><th>Formula</th><th>Question it answers</th></tr>
+    <tr><td>Accuracy</td><td>(TP + TN) / total</td><td>What share of all predictions were right?</td></tr>
+    <tr><td>Precision</td><td>TP / (TP + FP)</td><td>Of the rows flagged positive, how many really are?</td></tr>
+    <tr><td>Recall</td><td>TP / (TP + FN)</td><td>Of the real positives, how many were found?</td></tr>
+    <tr><td>F1</td><td>2 × TP / (2 × TP + FP + FN)</td><td>One number that balances precision and recall</td></tr>
+  </table>
+  <pre class="code">print(round(np.mean(y_true == y_pred), 2))
+print(round(tp / (tp + fp), 2), round(tp / (tp + fn), 2))
+print(round(2 * tp / (2 * tp + fp + fn), 2))</pre>
+  <pre class="output">0.7
+0.67 0.5
+0.57</pre>
+  <p>Accuracy is 0.7, which sounds respectable. Recall is only 0.5: half of the real positives were missed. Precision is 0.67: a third of the flags were false alarms. F1 is 0.57, a single figure that sits below accuracy because it cares about the positives. When the positive class is rare, F1 and recall reveal problems that accuracy hides.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> The threshold trade-off</h2>
+  <p>Many classifiers output a score between 0 and 1, and a threshold turns the score into a yes or no. Lowering the threshold catches more positives, which raises recall, but also flags more negatives, which lowers precision. Raising it does the opposite. There is no setting that maximises both, so the threshold is a decision about which error is more costly.</p>
+  <pre class="code">import numpy as np
+
+scores = np.array([0.9, 0.8, 0.6, 0.4, 0.3, 0.1])
+y = np.array([1, 1, 0, 1, 0, 0])
+
+for t in [0.35, 0.5, 0.7]:
+    pred = (scores >= t).astype(int)
+    tp = np.sum((pred == 1) & (y == 1))
+    fp = np.sum((pred == 1) & (y == 0))
+    fn = np.sum((pred == 0) & (y == 1))
+    print(t, round(tp / (tp + fp), 2), round(tp / (tp + fn), 2))</pre>
+  <pre class="output">0.35 0.75 1.0
+0.5 0.67 0.67
+0.7 1.0 0.67</pre>
+  <p>At 0.35, every real positive is found (recall 1.0), but one negative is flagged, so precision drops to 0.75. At 0.7, every flag is correct (precision 1.0), but one positive is missed, so recall falls to 0.67. Which setting is right depends on the cost of a miss compared with the cost of a false alarm.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Metrics for regression</h2>
+  <p>When the target is a number rather than a class, the errors are the gaps between predicted and true values. Three common measures summarise them. Mean absolute error (MAE) averages the size of the errors, in the same units as the target. Mean squared error (MSE, Day 58) squares them first, so large errors count more. R² compares the model's errors with those of always predicting the average: 1 is perfect, and 0 means no better than the average.</p>
+  <pre class="code">import numpy as np
+
+y = np.array([10, 20, 30])
+p = np.array([12, 18, 33])
+
+print(round(np.mean(np.abs(y - p)), 2),
+      round(np.mean((y - p) ** 2), 2),
+      round(np.sqrt(np.mean((y - p) ** 2)), 2),
+      round(1 - np.sum((y - p) ** 2) / np.sum((y - y.mean()) ** 2), 3))</pre>
+  <pre class="output">2.33 5.67 2.38 0.915</pre>
+  <p>The average miss is 2.33 units (MAE). The squared version is 5.67, and its square root, RMSE, is 2.38, back in the target's units. R² is 0.915: the model's squared errors are about 8.5% of those from simply predicting the average of 20.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Choosing a metric from the cost of errors</h2>
+  <p>Start from the cost, not the formula. Ask what a false alarm costs and what a miss costs, then pick the metric that penalises the expensive mistake.</p>
+  <table>
+    <tr><th>Situation</th><th>Expensive mistake</th><th>Metric to watch</th></tr>
+    <tr><td>Fraud detection</td><td>A missed fraud</td><td>Recall, with precision to limit false alarms</td></tr>
+    <tr><td>Spam filter</td><td>A real email sent to spam</td><td>Precision</td></tr>
+    <tr><td>Balanced classes, equal costs</td><td>Either error</td><td>Accuracy or F1</td></tr>
+    <tr><td>Forecasting a number</td><td>Large misses</td><td>MAE for typical error, RMSE when big misses matter most</td></tr>
+  </table>
+  <p>Report more than one metric. A single number hides the trade-off, and the table above shows why two numbers, such as precision and recall, are usually more useful than one.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — precision and recall for a spam filter</p>
+    <pre class="code">spam_total = 50
+flagged = 60
+caught = 40
+
+print(round(caught / flagged, 2), round(caught / spam_total, 2))</pre>
+    <pre class="output">0.67 0.8</pre>
+    <p>The filter flags 60 emails and 40 of them are spam, so precision is 0.67: a third of the flagged mail is legitimate. It catches 40 of the 50 spam emails, so recall is 0.8. Whether 0.67 precision is acceptable depends on what a legitimate email lost to the spam folder costs, which is the question from Section 06.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — why an always-legitimate rule looks good on accuracy</p>
+    <pre class="code">transactions = 500
+fraud = 10
+
+always_legit_accuracy = (transactions - fraud) / transactions
+recall_of_fraud = 0 / fraud
+print(always_legit_accuracy, recall_of_fraud)</pre>
+    <pre class="output">0.98 0.0</pre>
+    <p>A rule that approves every transaction scores 0.98 accuracy, but it catches none of the 10 frauds, so recall is 0.0. This is the failure that accuracy alone conceals. Any fraud model must be judged on recall, and its false alarms on precision.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Reporting accuracy alone on imbalanced data.</strong> Pair it with recall, or compare it with the majority-class baseline.</p>
+    <p><strong>Mistake 2 — Swapping precision and recall.</strong> Precision divides by the flagged rows. Recall divides by the real positives. Check the denominator.</p>
+    <p><strong>Mistake 3 — Choosing the threshold by the test score.</strong> Pick the threshold on training or validation data, then report the test score once.</p>
+    <p><strong>Mistake 4 — Comparing MSE across targets on different scales.</strong> An MSE of 400 may be excellent for house prices and terrible for ratings. Use R² or a scale-aware measure to compare.</p>
+    <p><strong>Mistake 5 — Ignoring the cost of each error.</strong> A metric is only as good as its match to the decision it supports.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Threshold explorer (interactive)</h2>
+  <p>Six emails have been scored for spam, and their true labels are known. Move the slider to change the threshold. The explorer shows the four confusion counts, and precision, recall and F1 at that setting.</p>
+  <div class="solver">
+    <h3>predict spam if score ≥ threshold</h3>
+    <div class="solver-row">
+      threshold =
+      <input type="range" id="evRange" min="1" max="9" value="5" aria-label="threshold">
+      <span id="evValue" class="hi">0.5</span>
+    </div>
+    <div class="solver-out" id="evOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output (work on paper first)</h2>
+  <p>Predict each output, then press <em>Reveal</em>.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quick self-check (8 questions)</h2>
+  <p>Pick one answer per question. Feedback appears straight away.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead:</strong> On Day 62 you prepare the inputs themselves. Categories are encoded as numbers, and numeric features are scaled so that no column dominates the others. Those steps change the features before a model sees them, and they are checked with the metrics you learned today.</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 61 of 210 · AI &amp; ML Study Plan · Phase 3: Machine Learning</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Threshold explorer ----------
+  const scores = [0.9, 0.8, 0.6, 0.4, 0.3, 0.1];
+  const labels = [1, 1, 0, 1, 0, 0];
+  const range = document.getElementById('evRange');
+  const evValue = document.getElementById('evValue');
+  const evOut = document.getElementById('evOut');
+
+  function ratio(a, b){ return b === 0 ? null : a / b; }
+  function fmt(x){ return x === null ? 'n/a' : x.toFixed(2); }
+
+  function render(){
+    const t = Number(range.value) / 10;
+    evValue.textContent = t.toFixed(1);
+    let tp = 0, fp = 0, fn = 0, tn = 0;
+    scores.forEach(function(s, i){
+      const pred = s >= t ? 1 : 0;
+      if (pred === 1 && labels[i] === 1) tp++;
+      else if (pred === 1 && labels[i] === 0) fp++;
+      else if (pred === 0 && labels[i] === 1) fn++;
+      else tn++;
+    });
+    const precision = ratio(tp, tp + fp);
+    const recall = ratio(tp, tp + fn);
+    const f1 = ratio(2 * tp, 2 * tp + fp + fn);
+    let html = 'TP ' + tp + ' &nbsp; FP ' + fp + ' &nbsp; FN ' + fn + ' &nbsp; TN ' + tn + '<br>';
+    html += 'precision: <span class="hi">' + fmt(precision) + '</span> &nbsp; recall: <span class="hi">' + fmt(recall) + '</span> &nbsp; F1: <span class="hi">' + fmt(f1) + '</span><br>';
+    html += fn > 0
+      ? '<span class="warn">' + fn + ' real spam email(s) missed at this threshold.</span>'
+      : '<span class="ok">No real spam is missed at this threshold.</span>';
+    evOut.innerHTML = html;
+  }
+  range.addEventListener('input', render);
+  render();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "import numpy as np\nprint(np.sum(np.array([1, 0, 1]) == 1))", a: "2" },
+    { q: "tp, fp = 3, 1\nprint(round(tp / (tp + fp), 2))", a: "0.75" },
+    { q: "tp, fn = 3, 1\nprint(round(tp / (tp + fn), 2))", a: "0.75" },
+    { q: "tp, fp, fn = 4, 1, 2\nprint(round(2 * tp / (2 * tp + fp + fn), 2))", a: "0.73. F1 = 8 / 11 = 0.727." },
+    { q: "y = [1, 0, 1, 0]\np = [1, 0, 0, 0]\nprint(sum(a == b for a, b in zip(y, p)) / len(y))", a: "0.75" },
+    { q: "import numpy as np\nprint(np.mean(np.abs(np.array([5, 7]) - np.array([4, 10]))))", a: "2.0" },
+    { q: "print(max(0.2, 0.7, 0.4))", a: "0.7" },
+    { q: "t = 0.5\nscores = [0.6, 0.4]\nprint([s >= t for s in scores])", a: "[True, False]" },
+    { q: "print(round(1 - 17 / 200, 3))", a: "0.915" },
+    { q: "import numpy as np\nprint(np.sqrt(16))", a: "4.0" },
+    { q: "print(2 * 3 / (3 + 3))", a: "1.0" },
+    { q: "y = [0, 0, 0, 1]\nprint(sum(y))", a: "1" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can fill a confusion matrix from true and predicted labels",
+    "I can compute accuracy, precision, recall and F1 from its counts",
+    "I can explain how moving the threshold trades precision against recall",
+    "I can compute MAE, MSE and R² for a regression",
+    "I can choose a metric by the cost of each kind of error"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function update(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 62.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 62.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', update);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  update();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "What does a confusion matrix count?",
+      opts: [
+        "Only the correct predictions",
+        "Correct and incorrect predictions for each class",
+        "The number of features",
+        "The file size"
+      ],
+      correct: 1,
+      explain: "It splits every prediction into true positives, false positives, false negatives and true negatives."
+    },
+    {
+      q: "Precision answers which question?",
+      opts: [
+        "Of the rows flagged positive, how many really are?",
+        "Of all real positives, how many were found?",
+        "How many rows are in the test set?",
+        "Is the model overfitting?"
+      ],
+      correct: 0,
+      explain: "Precision divides true positives by everything flagged positive."
+    },
+    {
+      q: "Recall answers which question?",
+      opts: [
+        "Of the rows flagged positive, how many are right?",
+        "Of all real positives, how many were found?",
+        "What is the average error?",
+        "How many features are used?"
+      ],
+      correct: 1,
+      explain: "Recall divides true positives by all real positives, including the ones missed."
+    },
+    {
+      q: "Why is F1 useful?",
+      opts: [
+        "It is always the largest score",
+        "It balances precision and recall into one number",
+        "It ignores false positives",
+        "It only works for regression"
+      ],
+      correct: 1,
+      explain: "F1 is the harmonic mean of precision and recall, so it is low if either one is low."
+    },
+    {
+      q: "On imbalanced data, why can accuracy mislead?",
+      opts: [
+        "It is always zero",
+        "A model that predicts the majority class can score high accuracy while finding no positives",
+        "It cannot be computed",
+        "It ignores the label"
+      ],
+      correct: 1,
+      explain: "Always predicting the common class gives a high accuracy with zero recall on the rare class."
+    },
+    {
+      q: "Raising the classification threshold usually does what?",
+      opts: [
+        "Finds more positives, with more false alarms",
+        "Makes predictions more cautious: fewer positives, usually higher precision",
+        "Changes the features",
+        "Removes the test set"
+      ],
+      correct: 1,
+      explain: "A higher bar means fewer rows are flagged, so the flags are more often right, but more real positives are missed."
+    },
+    {
+      q: "What is MAE?",
+      opts: [
+        "The average absolute error, in the same units as the target",
+        "The squared error only",
+        "The accuracy for classes",
+        "The share of positives found"
+      ],
+      correct: 0,
+      explain: "MAE averages the size of each error, without squaring, so it stays in the target's units."
+    },
+    {
+      q: "When is recall the priority?",
+      opts: [
+        "When missing a true case is very costly, such as fraud or disease",
+        "When false alarms are the only concern",
+        "When the test set is small",
+        "Never"
+      ],
+      correct: 0,
+      explain: "When a miss is the expensive mistake, you want the model to find as many true cases as possible."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 62.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>
