@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 64 — The Hypothesis &amp; Cost Function</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select{
+  padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.solver canvas{display:block; max-width:100%; height:auto; background:#fbf8f1; border-radius:4px; margin-top:12px;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 64 of 210 · Phase 3: Machine Learning</span>
+    <h1>The Hypothesis &amp; Cost Function</h1>
+    <div class="subtitle">~2 hours · Builds on Day 58 (MSE), Day 59 (the workflow) and Day 63 (the threshold rule)</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Write a hypothesis as a formula with parameters, and say which parts are learned</li>
+        <li>Compute a cost function for a set of parameter values, and find which values give the lowest cost</li>
+        <li>Explain why a learning step moves the parameters against the slope of the cost</li>
+        <li>Name the trade-off of choosing a more flexible hypothesis</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Every learning algorithm has two parts. The hypothesis is the form of the prediction rule, such as a straight line with two settings. The cost function is a single number that says how wrong the rule is on the training rows. Training means searching for the settings that make the cost as small as possible. Day 63's threshold search was a crude version of exactly this. Today you write both parts down explicitly, because gradient descent on Day 65 is built directly on them.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> The hypothesis</h2>
+  <p>A linear hypothesis predicts with <code>h(x) = w × x + b</code>. The inputs, <code>x</code>, come from the data. The parameters, <code>w</code> (the weight) and <code>b</code> (the bias), are the settings that learning adjusts. Choosing the form of the hypothesis is a decision made before training; choosing the values of w and b is what training does.</p>
+  <pre class="code">w, b = 5, 40
+
+def h(x):
+    return w * x + b
+
+hours = [1, 2, 3]
+print([h(x) for x in hours])</pre>
+  <pre class="output">[45, 50, 55]</pre>
+  <p>With w = 5 and b = 40, each extra hour of study adds 5 points to the predicted score, starting from 40 at zero hours. The formula is fixed. Only the two numbers can be changed, and a different pair gives a different line.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> The cost function</h2>
+  <p>The cost function turns the parameters into one number. Mean squared error, from Day 58, is a common choice: for each training row, take the gap between the prediction and the label, square it, and average. Here the cost is written as a function of w and b, with the training data fixed.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3])
+y = np.array([2, 4, 6])
+
+def cost(w, b):
+    return np.mean((w * x + b - y) ** 2)
+
+for w in [1, 2, 3]:
+    print(w, round(cost(w, 0), 2))</pre>
+  <pre class="output">1 4.67
+2 0.0
+3 4.67
+</pre>
+  <p>Three values of w are tried with b fixed at 0. The cost is 4.67 at w = 1 and again at w = 3, and it falls to 0.0 at w = 2. The two values with the same cost sit on either side of the best one, equally far away. Here the data was generated by y = 2x, so the best setting is exactly w = 2, b = 0.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Reading the cost</h2>
+  <p>For a linear hypothesis with mean squared error, the cost is a smooth bowl when plotted against w and b. It has one lowest point, so any downhill path leads to it. That is a special property of this combination. Many other models have bumpy costs with several low points, which is why the choice of hypothesis and cost is always made together.</p>
+  <div class="key">
+    <strong class="label">Lower is better, but only on training rows</strong>
+    The cost function measures fit to the training data. A parameter setting that makes the training cost zero may still predict new rows badly, as Day 60 showed.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Moving downhill</h2>
+  <p>Gradient descent finds a lower cost by stepping against the slope. The slope with respect to w tells you which direction lowers the cost, and the learning rate sets how big the step is. Below, b is kept at 0 and only w is updated, starting from w = 1.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3])
+y = np.array([2, 4, 6])
+w, b, lr = 1.0, 0.0, 0.05
+
+for step in range(3):
+    r = w * x + b - y
+    grad = np.mean(2 * r * x)
+    w = w - lr * grad
+    print(round(w, 2))</pre>
+  <pre class="output">1.47
+1.72
+1.85
+</pre>
+  <p>At w = 1 the slope of the cost is negative, about -9.33, so the update raises w. The first step moves w from 1.00 to 1.47. The next step is smaller, because the slope is flatter nearer the bottom, and w reaches 1.85 after three steps, on its way towards 2. The learning rate of 0.05 was chosen by hand. Day 66 shows what happens when it is too large or too small.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Choosing the form of the hypothesis</h2>
+  <p>The form is a decision about flexibility, and Day 60 governs it. A straight line has two parameters and can only tilt and shift. A curved hypothesis, such as one that adds a squared term, can follow more shapes, but it has more parameters that can fit noise. The table summarises the trade-off.</p>
+  <table>
+    <tr><th>Hypothesis</th><th>Parameters</th><th>Risk</th></tr>
+    <tr><td>Constant, h(x) = b</td><td>1</td><td>Underfitting: cannot follow any trend</td></tr>
+    <tr><td>Straight line, h(x) = w × x + b</td><td>2</td><td>Misses a genuinely curved pattern</td></tr>
+    <tr><td>Curve with a squared term</td><td>3</td><td>Can fit training noise and generalise poorly</td></tr>
+  </table>
+  <p>Start with the simplest form that fits the problem, check it against a baseline on test rows, and move to a more flexible form only when the simpler one clearly underfits.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — the cost at a value that is not the best</p>
+    <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3])
+y = np.array([2, 4, 6])
+
+def cost(w, b):
+    return np.mean((w * x + b - y) ** 2)
+
+print(round(cost(2.5, 0), 2))</pre>
+    <pre class="output">1.17</pre>
+    <p>At w = 2.5 the predictions are 2.5, 5.0 and 7.5, with errors of 0.5, 1.0 and 1.5. The squared errors average 1.17. That is higher than the 0.0 at w = 2, so w = 2.5 is worse. The cost function is what lets you compare the two settings without looking at the data by eye.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — a pricing hypothesis with its parameters named</p>
+    <pre class="code">base, rate = 10, 2.5
+area = 80
+
+price = base + rate * area
+print(price)</pre>
+    <pre class="output">210.0</pre>
+    <p>The form is price = base + rate × area. The base of 10 and the rate of 2.5 are the parameters a fit would learn from past sales. For an 80-unit property, the rule predicts 210.0. The business question is not the formula itself, but how well the two parameters match the data, which is exactly what the cost measures.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Treating the cost as accuracy.</strong> Cost is a measure of error to be lowered. Accuracy is a different measure for classifiers.</p>
+    <p><strong>Mistake 2 — Forgetting that the cost is computed on training rows.</strong> A low cost on training rows is not evidence of a good model on new rows.</p>
+    <p><strong>Mistake 3 — Changing the hypothesis and the parameters together.</strong> Fix the form first, then search the parameters within it.</p>
+    <p><strong>Mistake 4 — Expecting equal steps.</strong> Gradient descent steps are proportional to the slope, so they shrink near the minimum.</p>
+    <p><strong>Mistake 5 — Choosing a flexible form because it gives a lower training cost.</strong> A more flexible form always fits the training rows at least as well, so the training cost alone cannot justify it.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Cost explorer (interactive)</h2>
+  <p>The training data from Section 03 is used again: x = 1, 2, 3 and y = 2, 4, 6, with b fixed at 0. Move the slider to choose w. The explorer shows the three predictions and the cost, and it marks the lowest cost found on the grid.</p>
+  <div class="solver">
+    <h3>cost(w) = mean((w·x − y)²)</h3>
+    <div class="solver-row">
+      w =
+      <input type="range" id="ceRange" min="0" max="40" value="10" aria-label="weight">
+      <span id="ceValue" class="hi">1.0</span>
+    </div>
+    <div class="solver-out" id="ceOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output (work on paper first)</h2>
+  <p>Predict each output, then press <em>Reveal</em>.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quick self-check (8 questions)</h2>
+  <p>Pick one answer per question. Feedback appears straight away.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead:</strong> On Day 65 you apply gradient descent to linear regression in full. The slope of the cost with respect to each parameter is worked out, and the same update rule as today is applied to both w and b until the cost stops falling.</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 64 of 210 · AI &amp; ML Study Plan · Phase 3: Machine Learning</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Cost explorer ----------
+  const xs = [1, 2, 3];
+  const ys = [2, 4, 6];
+  const ceRange = document.getElementById('ceRange');
+  const ceValue = document.getElementById('ceValue');
+  const ceOut = document.getElementById('ceOut');
+
+  function costOf(w){
+    return xs.reduce(function(acc, x, i){
+      const e = w * x - ys[i];
+      return acc + e * e;
+    }, 0) / xs.length;
+  }
+
+  function render(){
+    const w = Number(ceRange.value) / 10;
+    ceValue.textContent = w.toFixed(1);
+    const preds = xs.map(function(x){ return w * x; });
+    const c = costOf(w);
+    let bestW = 0, bestC = Infinity;
+    for (let v = 0; v <= 40; v++) {
+      const cv = costOf(v / 10);
+      if (cv < bestC) { bestC = cv; bestW = v / 10; }
+    }
+    let html = 'predictions: [' + preds.map(function(p){ return p.toFixed(1); }).join(', ') + ']<br>';
+    html += 'labels: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[2, 4, 6]<br>';
+    html += 'cost: <span class="hi">' + c.toFixed(2) + '</span><br>';
+    html += Math.abs(w - bestW) < 1e-9
+      ? '<span class="ok">This is the lowest cost on the grid, at w = ' + bestW.toFixed(1) + '.</span>'
+      : '<span class="warn">The lowest cost on this grid is at w = ' + bestW.toFixed(1) + ' (cost ' + bestC.toFixed(2) + ').</span>';
+    ceOut.innerHTML = html;
+  }
+  ceRange.addEventListener('input', render);
+  render();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "h = lambda x: 2 * x + 1\nprint(h(3))", a: "7" },
+    { q: "y = [2, 4]\nprint(sum(y) / len(y))", a: "3.0" },
+    { q: "import numpy as np\nprint(np.mean((np.array([1, 2]) - np.array([2, 2])) ** 2))", a: "0.5" },
+    { q: "def cost(w):\n    return (w - 3) ** 2\nprint(cost(3))", a: "0" },
+    { q: "def cost(w):\n    return (w - 3) ** 2\nprint(cost(1))", a: "4" },
+    { q: "import numpy as np\nprint(np.mean(2 * np.array([1, -1]) * np.array([2, 2])))", a: "0.0" },
+    { q: "w = 1.0\ngrad = -4\nprint(w - 0.5 * grad)", a: "3.0" },
+    { q: "print(round(2 * 0.1 + 1, 1))", a: "1.2" },
+    { q: "w, b = 2, 0\nprint([w * x + b for x in [1, 2, 3]])", a: "[2, 4, 6]" },
+    { q: "import numpy as np\nprint(np.argmin([9, 4, 6]))", a: "1" },
+    { q: "print(min([3, 1, 2]))", a: "1" },
+    { q: "print(10 * 0.25 + 5)", a: "7.5" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can write a hypothesis as a formula and say which parts are learned",
+    "I can compute a cost for given parameter values and say which is lowest",
+    "I can explain why a gradient step moves against the slope of the cost",
+    "I can say why a low training cost does not guarantee good predictions on new rows",
+    "I can name the trade-off of choosing a more flexible hypothesis"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function update(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 65.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 65.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', update);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  update();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "What is a hypothesis in machine learning?",
+      opts: [
+        "The final test score",
+        "The form of the prediction rule, with its settings still to be learned",
+        "The label column",
+        "The file name"
+      ],
+      correct: 1,
+      explain: "The hypothesis fixes the shape of the rule. Training chooses the parameter values within that shape."
+    },
+    {
+      q: "What does a cost function measure?",
+      opts: [
+        "The size of the file",
+        "The number of features",
+        "How wrong the predictions are, as one number",
+        "The number of rows"
+      ],
+      correct: 2,
+      explain: "It collapses all the errors on the training rows into one number that training tries to lower."
+    },
+    {
+      q: "On training rows, a lower cost means what?",
+      opts: [
+        "Worse predictions",
+        "A better fit to the training data",
+        "More features",
+        "A smaller test set"
+      ],
+      correct: 1,
+      explain: "Lower cost means smaller errors on the rows used for training. It says nothing alone about new rows."
+    },
+    {
+      q: "In y = w·x + b, what are w and b?",
+      opts: ["The data", "Labels", "Metrics", "Learned parameters, set by fitting to data"],
+      correct: 3,
+      explain: "w and b are the parameters. Training adjusts them to lower the cost."
+    },
+    {
+      q: "Why does gradient descent step against the slope?",
+      opts: [
+        "To increase the cost",
+        "Moving downhill lowers the cost",
+        "Slopes are always positive",
+        "The step is random"
+      ],
+      correct: 1,
+      explain: "The slope points uphill, so moving the opposite way reduces the cost."
+    },
+    {
+      q: "What does the learning rate control?",
+      opts: [
+        "The number of rows",
+        "The size of each step in the parameters",
+        "The label names",
+        "The test split"
+      ],
+      correct: 1,
+      explain: "The learning rate scales each update. It is covered in detail on Day 66."
+    },
+    {
+      q: "Why can a very flexible hypothesis be risky?",
+      opts: [
+        "It cannot be trained",
+        "It can fit noise in the training rows and fail on new ones",
+        "It always has zero test cost",
+        "It needs no data"
+      ],
+      correct: 1,
+      explain: "A flexible form can reduce the training cost by following noise, which does not carry over to new rows."
+    },
+    {
+      q: "In the lesson's example, which w gives zero cost?",
+      opts: ["w = 1", "w = 3", "w = 2", "w = 0"],
+      correct: 2,
+      explain: "The data was generated by y = 2x, so w = 2 with b = 0 fits every row exactly."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 65.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>

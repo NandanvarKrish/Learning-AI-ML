@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 63 — ML Fundamentals Practice</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select{
+  padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.solver canvas{display:block; max-width:100%; height:auto; background:#fbf8f1; border-radius:4px; margin-top:12px;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 63 of 210 · Phase 3: Machine Learning</span>
+    <h1>ML Fundamentals Practice</h1>
+    <div class="subtitle">~2 hours · Practice session: Days 58–62 combined on one dataset</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Run the whole sequence on one dataset: frame, split, fill, encode, scale, baseline, learn a rule, measure</li>
+        <li>Keep every learned number, such as a fill value, a scale or a threshold, inside the training rows</li>
+        <li>Report a result with its baseline, both scores and the sample sizes</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Days 58 to 62 each introduced one idea: what machine learning is, the workflow, the split, the metrics, and the preparation of features. Real projects need all of them at once, in the right order, and the mistakes usually come from a step that quietly uses information it should not have. Today you run the whole sequence on one small dataset. Each step is short, and each ends with a check you can verify by hand.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> Frame the question, then load and inspect</h2>
+  <p><strong>Frame:</strong> predict whether a customer will churn (label 1) or stay (label 0), using the number of logins in the last month and the city. The decision it supports is which customers receive a retention call. <strong>Load:</strong> ten customers, with one missing login count.</p>
+  <pre class="code">from io import StringIO
+import pandas as pd
+
+data = """id,city,logins,churn
+1,Pune,12,0
+2,Delhi,3,1
+3,Mumbai,9,0
+4,Pune,2,1
+5,Delhi,10,0
+6,Mumbai,4,1
+7,Pune,,0
+8,Delhi,1,1
+9,Mumbai,11,0
+10,Pune,5,1"""
+
+df = pd.read_csv(StringIO(data))
+print(df.shape)
+print(df.isna().sum().to_dict())</pre>
+  <pre class="output">(10, 4)
+{'id': 0, 'city': 0, 'logins': 1, 'churn': 0}
+</pre>
+  <p>Ten rows and four columns, with one blank login count in row 7. That single gap is the only cleaning this dataset needs, and the check of the missing counts tells you so before anything else is done.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Split first, then fill from training rows</h2>
+  <p>Hold back the last two rows for testing, before any value is learned. The median of the training logins then fills the gap. The test rows play no part in that median.</p>
+  <pre class="code">train = df.iloc[:8].copy()
+test = df.iloc[8:].copy()
+print(len(train), len(test))
+
+median = train["logins"].median()
+train["logins"] = train["logins"].fillna(median)
+print(median, train["logins"].tolist())</pre>
+  <pre class="output">8 2
+4.0 [12.0, 3.0, 9.0, 2.0, 10.0, 4.0, 4.0, 1.0]</pre>
+  <p>The median of the seven observed training logins is 4.0, so row 7 becomes 4.0. The split has eight training rows and two test rows. Note that two test rows is a very small test set; Section 06 returns to this.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Encode and scale</h2>
+  <p>The city is one-hot encoded with <code>drop_first=True</code>, as on Day 62. Logins are min-max scaled using the training minimum and maximum only, and the test logins are transformed with those same numbers.</p>
+  <pre class="code">dummies = pd.get_dummies(df["city"], drop_first=True).astype(int)
+print(dummies.shape)
+
+lo, hi = train["logins"].min(), train["logins"].max()
+print([round(v, 2) for v in ((test["logins"] - lo) / (hi - lo)).tolist()])</pre>
+  <pre class="output">(10, 2)
+[0.91, 0.36]</pre>
+  <p>Two city columns remain, because Delhi is the reference. The two test customers have 11 and 5 logins. Using the training range of 1 to 12, they scale to 0.91 and 0.36. The city columns are not used by the rule in Section 05, but they would be in a larger model, so they are kept in the matrix.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> A baseline and a learned threshold</h2>
+  <p>The baseline predicts the most common training label for every row. Here both classes are equally common, so the baseline always predicting 0 scores 0.5. The rule to beat is then a threshold on logins: predict churn when logins are at or below a cut-off. The cut-off is chosen on the training rows by trying several values.</p>
+  <pre class="code">y_train = train["churn"]
+y_test = test["churn"]
+print((y_train == 0).mean(), (y_test == 0).mean())
+
+for t in [2, 3, 4]:
+    pred = (train["logins"] &lt;= t).astype(int)
+    print(t, round((pred == y_train).mean(), 3))</pre>
+  <pre class="output">0.5 0.5
+2 0.75
+3 0.875
+4 0.875
+</pre>
+  <p>The baseline scores 0.5 on the training rows and 0.5 on the test rows. Thresholds 3 and 4 tie at 0.875 on training accuracy, and the first one, 3, is kept. The rule is therefore: predict churn when logins are 3 or fewer. Choosing it from training rows is what keeps the test rows honest.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Read the metrics, then report honestly</h2>
+  <p>Count the confusion matrix on both sets. On the training rows, the rule catches most churners and makes no false alarms. On the two test rows, it predicts stay for both customers, and one of them actually churned.</p>
+  <pre class="code">pred_tr = (train["logins"] &lt;= 3).astype(int)
+tp = ((pred_tr == 1) &amp; (y_train == 1)).sum()
+fp = ((pred_tr == 1) &amp; (y_train == 0)).sum()
+fn = ((pred_tr == 0) &amp; (y_train == 1)).sum()
+tn = ((pred_tr == 0) &amp; (y_train == 0)).sum()
+print("train", tp, fp, fn, tn)
+print("train precision", round(tp / (tp + fp), 2), "recall", round(tp / (tp + fn), 2))
+
+pred_te = (test["logins"] &lt;= 3).astype(int)
+print("test accuracy", (pred_te == y_test).mean())</pre>
+  <pre class="output">train 3 0 1 4
+train precision 1.0 recall 0.75
+test accuracy 0.5</pre>
+  <p>On training rows, precision is 1.0 and recall is 0.75: every flag was right, and one churner was missed. On the test rows, accuracy is 0.5, which equals the baseline. With two rows, that tie tells you nothing either way. The honest report gives the split sizes, the baseline, both scores and the confusion counts, and says the test set is too small to support a conclusion. Collecting more rows is the next step, not a bigger claim.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — what would change if the split were made after filling</p>
+    <pre class="code">median_all = df["logins"].median()
+print(median_all)</pre>
+    <pre class="output">5.0
+</pre>
+    <p>If the median were taken over all nine observed rows, it would be 5.0, not the 4.0 we used. That number includes the test row with 5 logins, so the test set would have set the fill value for training. The fill would also shift the scaling range. The training-only rule avoids both, and the difference is why the order of steps matters.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — the same result, reported two ways</p>
+    <pre class="code">hits = 2
+total = 2
+print(hits / total)</pre>
+    <pre class="output">1.0</pre>
+    <p>Reported alone, a result of 1.0 looks perfect. But the total is two customers. If one of them had been predicted differently, the score would be 0.5. A business report should state the sample size next to any percentage, so the reader can judge how much the number can move.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Filling or scaling before splitting.</strong> Every learned number must come from the training rows, as Section 03 shows.</p>
+    <p><strong>Mistake 2 — Choosing the threshold from the test score.</strong> That makes the test rows part of training. Choose on training rows, then check once.</p>
+    <p><strong>Mistake 3 — Reporting a tiny test set as a result.</strong> Two rows can produce any score. State the sample size and say the result is inconclusive.</p>
+    <p><strong>Mistake 4 — Skipping the baseline.</strong> Without the 0.5 baseline, a test accuracy of 0.5 would look like a failure rather than a tie.</p>
+    <p><strong>Mistake 5 — Reporting only the training score.</strong> The training score here is 0.875, which is higher than anything the test rows can show. Report both.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Threshold playground (interactive)</h2>
+  <p>The training and test rows from this lesson are below. Move the slider to change the logins cut-off. The explorer shows the training accuracy and the test accuracy at that cut-off, next to the baseline of 0.5. Watch how the test score jumps when a single row changes.</p>
+  <div class="solver">
+    <h3>predict churn if logins &lt;= t</h3>
+    <div class="solver-row">
+      t =
+      <input type="range" id="mlRange" min="1" max="12" value="3" aria-label="threshold">
+      <span id="mlValue" class="hi">3</span>
+    </div>
+    <div class="solver-out" id="mlOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output (work on paper first)</h2>
+  <p>Predict each output, then press <em>Reveal</em>.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quick self-check (8 questions)</h2>
+  <p>Pick one answer per question. Feedback appears straight away.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead:</strong> On Day 64 you move from the metrics to the model itself: the hypothesis, which is the form of the prediction rule, and the cost function, which is the number training tries to lower. The rule you learned today is a simple hypothesis, and the threshold search was a crude way to minimise a cost.</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 63 of 210 · AI &amp; ML Study Plan · Phase 3: Machine Learning</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Threshold playground ----------
+  const trainX = [12, 3, 9, 2, 10, 4, 4, 1];
+  const trainY = [0, 1, 0, 1, 0, 1, 0, 1];
+  const testX = [11, 5];
+  const testY = [0, 1];
+  const mlRange = document.getElementById('mlRange');
+  const mlValue = document.getElementById('mlValue');
+  const mlOut = document.getElementById('mlOut');
+
+  function render(){
+    const t = Number(mlRange.value);
+    mlValue.textContent = String(t);
+    const trainPred = trainX.map(function(x){ return x <= t ? 1 : 0; });
+    const testPred = testX.map(function(x){ return x <= t ? 1 : 0; });
+    const trainHits = trainPred.filter(function(p, i){ return p === trainY[i]; }).length;
+    const testHits = testPred.filter(function(p, i){ return p === testY[i]; }).length;
+    const trainAcc = trainHits / trainX.length;
+    const testAcc = testHits / testX.length;
+    let html = 'training accuracy: <span class="hi">' + trainAcc.toFixed(3) + '</span> (' + trainHits + ' of ' + trainX.length + ')<br>';
+    html += 'test accuracy: <span class="hi">' + testAcc.toFixed(2) + '</span> (' + testHits + ' of ' + testX.length + ')<br>';
+    html += 'baseline (always 0): 0.50 on both sets<br>';
+    html += testHits === 2 && testAcc !== 0.5
+      ? '<span class="warn">One changed row moves the test score by 50 points. Two rows cannot settle the question.</span>'
+      : (testAcc === 0.5
+        ? '<span class="ok">The test score ties the baseline. With two rows, that is inconclusive.</span>'
+        : '<span class="warn">One changed row would move the test score by 50 points.</span>');
+    mlOut.innerHTML = html;
+  }
+  mlRange.addEventListener('input', render);
+  render();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "import pandas as pd\nprint(pd.Series([1, None, 3]).isna().sum())", a: "1" },
+    { q: "rows = [3, 9, 2]\nprint(sorted(rows)[len(rows) // 2])", a: "3" },
+    { q: "import numpy as np\nprint(np.median([1, 2, 3, 4]))", a: "2.5" },
+    { q: "tr = [0, 1, 0, 1]\nprint(sum(tr) / len(tr))", a: "0.5" },
+    { q: "pred = [1, 0]\ny = [1, 1]\nprint(sum(p == t for p, t in zip(pred, y)) / 2)", a: "0.5" },
+    { q: "tp, fp, fn = 3, 0, 1\nprint(round(tp / (tp + fn), 2))", a: "0.75" },
+    { q: "tp, fp = 0, 0\nprint(tp + fp)", a: "0" },
+    { q: "print([x <= 3 for x in [12, 3, 2]])", a: "[False, True, True]" },
+    { q: "import pandas as pd\nprint(pd.get_dummies(pd.Series([\"a\", \"b\", \"c\"]), drop_first=True).shape)", a: "(3, 2)" },
+    { q: "lo, hi = 1, 12\nprint(round((11 - lo) / (hi - lo), 2))", a: "0.91" },
+    { q: "print(max([0.75, 0.875, 0.875]))", a: "0.875" },
+    { q: "y = [0, 1, 1]\nprint(sum(1 for v in y if v == 1))", a: "2" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can run the Phase 3 sequence on one dataset: frame, split, fill, encode, scale, baseline, rule, metrics",
+    "I can fill a missing value from the training rows and apply it to the test rows",
+    "I can choose a threshold on training rows and check it once on test rows",
+    "I can read a confusion matrix from both training and test predictions",
+    "I can report results with sample sizes and a baseline, and say when the test set is too small"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function update(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 64.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 64.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', update);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  update();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "What is the first step of this practice?",
+      opts: ["Plot the test set", "Deploy the model", "Frame the question, target and success measure", "Train the model"],
+      correct: 2,
+      explain: "Framing sets the target and the success measure that every later step is judged against."
+    },
+    {
+      q: "Why fill the missing logins with a median from the training rows only?",
+      opts: [
+        "It is faster",
+        "It keeps the test rows out of the fill value",
+        "It removes the label",
+        "Medians cannot be computed on test rows"
+      ],
+      correct: 1,
+      explain: "If the test rows set the fill value, information from them leaks into training."
+    },
+    {
+      q: "Both the baseline and the rule score 0.5 on the two test rows. What does that show?",
+      opts: [
+        "The rule has failed completely",
+        "The test set is too small to tell the two apart",
+        "The baseline is perfect",
+        "Accuracy cannot be compared"
+      ],
+      correct: 1,
+      explain: "Two rows cannot separate a tie from a real difference, so the result is inconclusive."
+    },
+    {
+      q: "Why is a two-row test set unreliable?",
+      opts: [
+        "Test accuracy is always zero",
+        "One changed prediction moves the score by half",
+        "Test rows cannot be scaled",
+        "Pandas cannot read two rows"
+      ],
+      correct: 1,
+      explain: "With two rows, each prediction is worth 50 points of accuracy."
+    },
+    {
+      q: "What is the recall on the training rows at threshold 3?",
+      opts: ["0.875", "0.5", "1.0", "0.75"],
+      correct: 3,
+      explain: "Three churners were caught and one was missed, so recall is 3 / 4 = 0.75."
+    },
+    {
+      q: "Which report is most honest about a two-row test set?",
+      opts: [
+        "Report the score alone, as a result",
+        "Report the score with the sample size, and say the result is inconclusive",
+        "Report only the best of several test scores",
+        "Hide the test set"
+      ],
+      correct: 1,
+      explain: "A score is only meaningful next to its sample size and the question it can and cannot answer."
+    },
+    {
+      q: "Why choose the threshold on training rows rather than the test score?",
+      opts: [
+        "Test scores are always lower",
+        "Choosing on test rows lets the test set influence the model",
+        "Training rows are larger",
+        "Thresholds need training data to exist"
+      ],
+      correct: 1,
+      explain: "A threshold picked from the test score is tuned to those rows, so the test score is no longer an honest check."
+    },
+    {
+      q: "Which practice is honest when reporting this experiment?",
+      opts: [
+        "Report only the best test score found",
+        "Report the split, the baseline, both scores and the sample sizes",
+        "Hide the baseline",
+        "Report only accuracy"
+      ],
+      correct: 1,
+      explain: "A full report lets the reader judge the result, including how little the two test rows can show."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 64.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>

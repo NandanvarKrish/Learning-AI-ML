@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 62 — Feature Engineering: Encoding &amp; Scaling</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select{
+  padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.solver canvas{display:block; max-width:100%; height:auto; background:#fbf8f1; border-radius:4px; margin-top:12px;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 62 of 210 · Phase 3: Machine Learning</span>
+    <h1>Feature Engineering: Encoding &amp; Scaling</h1>
+    <div class="subtitle">~2 hours · Builds on Day 53 (DataFrames), Day 54 (missing values) and Day 60 (fit on training only)</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Turn a categorical column into numbers with one-hot or ordinal encoding</li>
+        <li>Explain why one-hot encoding drops one column, and what goes wrong without it</li>
+        <li>Scale numeric columns with min-max scaling or standardisation</li>
+        <li>Fit a scaler on the training rows only, and apply it to the test rows</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>A model only sees numbers. A column of city names must become numbers before a model can use it, and a column of incomes in rupees sits on a far larger scale than a column of ages. Feature engineering is the step that prepares each column so the model can learn from it fairly. The two most common tools are encoding, for categories, and scaling, for numbers. Both change the inputs, so both must be fitted on training rows only, as on Day 59.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> One-hot encoding</h2>
+  <p>One-hot encoding gives each category its own column, holding 1 where the row belongs to that category and 0 elsewhere. It makes no claim that one city is bigger than another, which is why it suits categories with no natural order.</p>
+  <pre class="code">import pandas as pd
+
+cities = pd.Series(["Pune", "Delhi", "Pune", "Mumbai"])
+dummies = pd.get_dummies(cities).astype(int)
+
+print(list(dummies.columns))
+print(dummies.values.tolist())</pre>
+  <pre class="output">['Delhi', 'Mumbai', 'Pune']
+[[0, 0, 1], [1, 0, 0], [0, 0, 1], [0, 1, 0]]</pre>
+  <p>There are three cities, so there are three columns, in alphabetical order. The first row is Pune, which has a 1 in the Pune column and 0 elsewhere. Pandas sorts the categories before naming the columns, so the order is predictable.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Ordinal encoding and the dummy trap</h2>
+  <p>When the categories do have an order, such as low, medium and high, a single column of ranked numbers is the better choice. Map each level to its rank yourself, so the order is explicit.</p>
+  <pre class="code">levels = {"low": 0, "medium": 1, "high": 2}
+rows = ["high", "low", "medium"]
+print([levels[r] for r in rows])
+
+dropped = pd.get_dummies(cities, drop_first=True).astype(int)
+print(dropped.values.tolist())</pre>
+  <pre class="output">[2, 0, 1]
+[[0, 1], [0, 0], [0, 1], [1, 0]]
+</pre>
+  <p>The levels are mapped to 2, 0 and 1 as chosen, so the ordering is what you wrote down. For the cities, <code>drop_first=True</code> removes the first column, Delhi, which becomes the reference: a row with 0 in both remaining columns must be Delhi. Keeping all three columns is the dummy variable trap. The three columns always add up to 1, so one column can be predicted from the other two. Linear models struggle with that redundancy, so drop one column when you use them.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Scaling numbers</h2>
+  <p>Two common scalers. <strong>Min-max scaling</strong> maps the smallest value to 0 and the largest to 1. <strong>Standardisation</strong> subtracts the mean and divides by the standard deviation, so the result has mean 0 and standard deviation 1. Neither changes the order of the values or the shape of their spread.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([10, 20, 30, 40, 50])
+mm = (x - x.min()) / (x.max() - x.min())
+z = (x - x.mean()) / x.std()
+
+print(mm.tolist())
+print(np.round(z, 2).tolist())</pre>
+  <pre class="output">[0.0, 0.25, 0.5, 0.75, 1.0]
+[-1.41, -0.71, 0.0, 0.71, 1.41]</pre>
+  <p>Min-max puts the values on a 0 to 1 range, with the lowest at 0 and the highest at 1. Standardisation centres the values on the mean of 30, and the spread is measured in standard deviations, so 1.41 means 1.41 standard deviations above the mean. Use min-max when you need a fixed range, and standardisation when the values are roughly bell-shaped or contain outliers that would stretch a min-max range.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Fit the scaler on training rows only</h2>
+  <p>A scaler learns numbers from the data: a minimum and maximum, or a mean and standard deviation. Those numbers come from the training rows only. The test rows are then transformed using them, even if the result falls outside the range of 0 to 1.</p>
+  <pre class="code">import numpy as np
+
+train = np.array([10, 20, 30, 40])
+test = np.array([50])
+
+lo, hi = train.min(), train.max()
+print(round((test[0] - lo) / (hi - lo), 2))</pre>
+  <pre class="output">1.33</pre>
+  <p>The range comes from the training rows, 10 to 40. The test value 50 becomes 1.33, above 1, because it lies beyond anything the model was fitted on. That is the correct result. If the scaler had been fitted on all rows, the range would have included 50 and the test value would have been squeezed into the range, hiding how unusual it is.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Which models need scaling</h2>
+  <p>Not every model cares about scale. Decision trees split on one column at a time, so scaling changes nothing. Models that measure distance between rows, such as k-nearest neighbours and k-means, and models trained by gradient descent, such as linear and neural models, are sensitive to it. A column with large values can dominate distances or slow gradient descent. When in doubt, scale, and keep the scaler inside the training pipeline so it is always fitted correctly.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — encode a city and scale an income into one feature matrix</p>
+    <pre class="code">import pandas as pd
+
+df = pd.DataFrame({"city": ["Pune", "Delhi", "Mumbai"],
+                   "income": [30000, 60000, 90000]})
+
+dummies = pd.get_dummies(df["city"], drop_first=True).astype(int)
+inc = (df["income"] - df["income"].min()) / (df["income"].max() - df["income"].min())
+X = pd.concat([dummies, inc.rename("income_scaled")], axis=1)
+
+print(X.shape)
+print(X["income_scaled"].tolist())</pre>
+    <pre class="output">(3, 3)
+[0.0, 0.5, 1.0]</pre>
+    <p>The city becomes two columns, with Delhi as the reference, and the income becomes one column between 0 and 1. The matrix has three rows and three feature columns, which is the input shape a model expects. In a real project, the minimum and maximum used for the income would be taken from the training rows only, as in Section 05.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — why raw distances mislead</p>
+    <pre class="code">import math
+
+print(round(math.dist([25, 30000], [55, 31000]), 2))</pre>
+    <pre class="output">1000.45</pre>
+    <p>Two customers differ by 30 years of age and 1000 rupees of income. The distance is 1000.45, almost entirely income. The age gap of 30 years contributes almost nothing, so any nearest-neighbour model built on raw values ignores age. Scaling both columns first gives each its fair share of the distance.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Fitting the scaler on all rows.</strong> The test set then influences the minimum, maximum or mean used for training.</p>
+    <p><strong>Mistake 2 — One-hot encoding a column with thousands of categories.</strong> The table becomes huge and mostly zeros. Group rare categories first, or use a different encoding.</p>
+    <p><strong>Mistake 3 — Ordinal encoding a column with no order.</strong> Coding cities as 0, 1, 2 tells the model that Delhi lies between Pune and Mumbai.</p>
+    <p><strong>Mistake 4 — Keeping every dummy column for a linear model.</strong> The columns add up to 1 and become redundant. Use <code>drop_first=True</code>.</p>
+    <p><strong>Mistake 5 — Encoding an ID as a number.</strong> A customer ID of 1042 is a label, not a quantity. Leave it out of the features.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Scaler explorer (interactive)</h2>
+  <p>The training values are 10, 20, 30, 40 and 50. Choose a scaler, and enter a new value. The explorer shows the training values after scaling, and the new value after scaling with the training numbers. A result above 1 for min-max, or above 2 in absolute size for standardisation, means the new value is unusual for the training data.</p>
+  <div class="solver">
+    <h3>scaler fitted on the five training values</h3>
+    <div class="solver-row">
+      method
+      <select id="scMethod" aria-label="scaler">
+        <option value="minmax">min-max</option>
+        <option value="zscore">standardise</option>
+      </select>
+      new value
+      <input type="number" id="scValue" value="60" aria-label="new value" style="width:90px; padding:8px; border-radius:4px; border:1px solid #444; background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;">
+    </div>
+    <button id="scBtn" type="button">Transform</button>
+    <div class="solver-out" id="scOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output (work on paper first)</h2>
+  <p>Predict each output, then press <em>Reveal</em>.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quick self-check (8 questions)</h2>
+  <p>Pick one answer per question. Feedback appears straight away.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead:</strong> On Day 63 you bring the Phase 3 fundamentals together in a practice session: splitting, cleaning, encoding, scaling, training a simple model and reading its metrics, all on one dataset.</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 62 of 210 · AI &amp; ML Study Plan · Phase 3: Machine Learning</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Scaler explorer ----------
+  const train = [10, 20, 30, 40, 50];
+  const scMethod = document.getElementById('scMethod');
+  const scValue = document.getElementById('scValue');
+  const scOut = document.getElementById('scOut');
+
+  function mean(v){ return v.reduce(function(a, b){ return a + b; }, 0) / v.length; }
+  function stdPop(v){
+    const m = mean(v);
+    return Math.sqrt(v.reduce(function(a, b){ return a + (b - m) * (b - m); }, 0) / v.length);
+  }
+
+  function transform(){
+    const method = scMethod.value;
+    const x = Number(scValue.value);
+    const lo = Math.min.apply(null, train);
+    const hi = Math.max.apply(null, train);
+    const m = mean(train);
+    const sd = stdPop(train);
+    const fn = method === 'minmax'
+      ? function(v){ return (v - lo) / (hi - lo); }
+      : function(v){ return (v - m) / sd; };
+    const trainScaled = train.map(function(v){ return fn(v).toFixed(2); });
+    const newScaled = fn(x);
+    let html = 'training values after scaling: [' + trainScaled.join(', ') + ']<br>';
+    html += 'new value ' + x + ' after scaling: <span class="hi">' + newScaled.toFixed(2) + '</span><br>';
+    const unusual = method === 'minmax' ? (newScaled > 1 || newScaled < 0) : Math.abs(newScaled) > 2;
+    html += unusual
+      ? '<span class="warn">Unusual for the training data: it lies outside the range the scaler was fitted on.</span>'
+      : '<span class="ok">Within the range the scaler was fitted on.</span>';
+    scOut.innerHTML = html;
+  }
+  document.getElementById('scBtn').addEventListener('click', transform);
+  transform();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "import pandas as pd\nprint(pd.get_dummies(pd.Series([\"a\", \"b\", \"a\"])).astype(int).values.tolist())", a: "[[1, 0], [0, 1], [1, 0]]" },
+    { q: "print([\"low\", \"high\"].index(\"high\"))", a: "1" },
+    { q: "mapping = {\"low\": 0, \"high\": 2}\nprint(mapping[\"high\"])", a: "2" },
+    { q: "import numpy as np\nx = np.array([2, 4, 6])\nprint(((x - 2) / (6 - 2)).tolist())", a: "[0.0, 0.5, 1.0]" },
+    { q: "import numpy as np\nprint(np.mean([1, 2, 3]))", a: "2.0" },
+    { q: "import pandas as pd\nprint(pd.get_dummies(pd.Series([\"x\", \"y\"]), drop_first=True).shape)", a: "(2, 1)" },
+    { q: "x = [1, 3]\nprint((3 - min(x)) / (max(x) - min(x)))", a: "1.0" },
+    { q: "import math\nprint(math.dist([0, 0], [3, 4]))", a: "5.0" },
+    { q: "print(round((60 - 30) / 14.142, 2))", a: "2.12" },
+    { q: "import pandas as pd\nprint(pd.Series([10, 20]).min())", a: "10" },
+    { q: "vals = [5, 5, 5]\nprint(max(vals) - min(vals))", a: "0. Min-max scaling would divide by this zero, so a constant column needs special handling." },
+    { q: "import numpy as np\nprint(np.round(np.array([1.234, 2.5]), 1).tolist())", a: "[1.2, 2.5]" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can turn a categorical column into numbers with one-hot or ordinal encoding",
+    "I can explain why one-hot encoding drops one column for linear models",
+    "I can scale numbers with min-max scaling or standardisation, and say which I would use",
+    "I can fit a scaler on the training rows only and apply it to the test rows",
+    "I can say which kinds of model are sensitive to unscaled features"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function update(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 63.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 63.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', update);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  update();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "Why must categories be encoded as numbers?",
+      opts: [
+        "Models need numeric inputs",
+        "Categories are always numbers",
+        "Numbers are shorter to type",
+        "Pandas requires it"
+      ],
+      correct: 0,
+      explain: "A model computes with numbers, so text categories have to be converted first."
+    },
+    {
+      q: "What does one-hot encoding create?",
+      opts: [
+        "One column per category, holding 0 or 1",
+        "A single column of city names",
+        "One row per city",
+        "A list of means"
+      ],
+      correct: 0,
+      explain: "Each category gets its own 0/1 column, and each row has a 1 in exactly one of them."
+    },
+    {
+      q: "Why use drop_first=True for a linear model?",
+      opts: [
+        "To avoid a redundant column, which the model cannot separate",
+        "To remove the labels",
+        "To make the table longer",
+        "Scaling requires it"
+      ],
+      correct: 0,
+      explain: "The dummy columns add up to 1, so one column can be worked out from the others."
+    },
+    {
+      q: "Ordinal encoding suits which kind of column?",
+      opts: [
+        "Unordered names, such as city",
+        "Ordered levels, such as low, medium and high",
+        "Random IDs",
+        "Dates only"
+      ],
+      correct: 1,
+      explain: "Ordinal encoding keeps the rank of the levels, which is only correct when the levels have an order."
+    },
+    {
+      q: "Min-max scaling maps values to which range?",
+      opts: ["Mean 0 and standard deviation 1", "0 to 1", "-1 to 100", "Whole numbers only"],
+      correct: 1,
+      explain: "The smallest training value becomes 0 and the largest becomes 1."
+    },
+    {
+      q: "Standardisation gives values with which properties?",
+      opts: [
+        "Mean 0 and standard deviation 1",
+        "All values equal",
+        "Only positive values",
+        "Sorted values"
+      ],
+      correct: 0,
+      explain: "Subtracting the mean and dividing by the standard deviation gives those properties."
+    },
+    {
+      q: "Where should a scaler be fitted?",
+      opts: [
+        "On all rows, including the test rows",
+        "On the training rows only, then applied to the test rows",
+        "On the test rows only",
+        "On the labels"
+      ],
+      correct: 1,
+      explain: "Fitting on training rows keeps information from the test set out of training."
+    },
+    {
+      q: "Which kind of model is most affected by unscaled features?",
+      opts: [
+        "Decision trees",
+        "Distance-based and gradient-based models, such as k-NN",
+        "Models with no inputs",
+        "Text-only models"
+      ],
+      correct: 1,
+      explain: "Large-valued columns can dominate distances or slow gradient descent. Trees split one column at a time, so they are largely unaffected."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 63.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>
