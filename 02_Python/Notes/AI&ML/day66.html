@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 66 — Learning Rate &amp; Convergence</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select{
+  padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.solver canvas{display:block; max-width:100%; height:auto; background:#fbf8f1; border-radius:4px; margin-top:12px;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 66 of 210 · Phase 3: Machine Learning</span>
+    <h1>Learning Rate &amp; Convergence</h1>
+    <div class="subtitle">~2 hours · Builds on Day 65 (gradient steps) and Day 62 (scaling)</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Explain what the learning rate multiplies, and how it sets the size of each step</li>
+        <li>Recognise slow convergence, convergence, oscillation and divergence from the cost</li>
+        <li>Find the largest stable learning rate for a simple one-feature problem</li>
+        <li>Explain why scaling features changes the rate that is safe to use</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Gradient descent works only if its steps are the right size. Too small and training takes far longer than it needs to. Too large and the parameters overshoot the minimum, bounce from side to side, or grow without limit. The learning rate is the single number that controls this, and it is usually the first hyperparameter a practitioner tunes. Today you watch the same problem run at several rates, and learn to read the cost curve to tell which case you are in.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> What the learning rate multiplies</h2>
+  <p>Each update is w ← w − lr × (gradient). The gradient gives the direction and the steepness of the cost. The learning rate scales the step: a rate of 0.1 takes a step a tenth of the size of the gradient, and a rate of 0.5 takes half. The gradient itself does not change with the rate, so one choice of rate produces every step.</p>
+  <table>
+    <tr><th>Learning rate</th><th>Step size</th><th>Typical outcome</th></tr>
+    <tr><td>Very small</td><td>Tiny steps</td><td>Slow convergence, many steps needed</td></tr>
+    <tr><td>Moderate</td><td>Sensible steps</td><td>Steady convergence to the minimum</td></tr>
+    <tr><td>Large</td><td>Steps that overshoot</td><td>Oscillation, or divergence</td></tr>
+  </table>
+  <p>The sections that follow use one simple problem, so that every number can be checked by hand. The data is x = 1, 2, 3 and y = 2, 4, 6, with the exact answer w = 2 and no intercept.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Trying several rates</h2>
+  <p>The function below starts at w = 0 and takes three steps with a given rate, printing w after each step. It is run for four rates, from a very small one to one that is too large.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3])
+y = np.array([2, 4, 6])
+
+def run(lr, steps=3):
+    w = 0.0
+    out = []
+    for _ in range(steps):
+        r = w * x - y
+        dw = np.mean(2 * r * x)
+        w = w - lr * dw
+        out.append(round(w, 2))
+    return out
+
+for lr in [0.01, 0.1, 0.2, 0.25]:
+    print(lr, run(lr))</pre>
+  <pre class="output">0.01 [0.19, 0.36, 0.51]
+0.1 [1.87, 1.99, 2.0]
+0.2 [3.73, 0.5, 3.3]
+0.25 [4.67, -1.56, 6.74]</pre>
+  <p>At 0.01, w creeps towards 2 and is only 0.51 after three steps. At 0.1, it is at 2.00 by the third step. At 0.2, it overshoots to 3.73, comes back to 0.5, and overshoots again. At 0.25 the swings grow each time. Same data, same starting point, same gradient: only the rate changed, and that alone turns convergence into oscillation and then divergence.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Slow convergence</h2>
+  <p>For this data, each step multiplies the remaining error, w − 2, by the factor (1 − 28 × lr / 3). The factor 28/3 comes from the data: it is 2 times the mean of x squared, which is 14/3. With lr = 0.01 the factor is about 0.907, so each step removes only about 9% of the error. After ten steps about 0.37 of the original error is left, and w is only about 1.25.</p>
+  <div class="key">
+    <strong class="label">The factor tells the story</strong>
+    If the factor's size is below 1, the error shrinks each step. The closer the factor is to 1, the slower the convergence. The closer it is to 0, the faster.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Overshoot, oscillation and divergence</h2>
+  <p>If the factor is negative, the error changes sign each step, so w swings from one side of 2 to the other. If its size is above 1, the swings grow. Both happen at a large rate, so the rate must stay below a limit. For this data the limit is 2 divided by 2 × mean(x²), which can be checked directly.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3])
+print(round(2 / (2 * np.mean(x ** 2)), 4))</pre>
+  <pre class="output">0.2143</pre>
+  <p>Rates below 0.2143 converge. At 0.2 the factor is about −0.87: the error still shrinks, but it oscillates, which is why w swung above and below 2. At 0.25 the factor is about −1.33, and the error grows every step, which is divergence. The limit is set by the data, not by a universal number, so the same rate can be safe for one dataset and unsafe for another.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Reading the cost curve</h2>
+  <p>The cost tells you which case you are in, even without knowing the answer. For this data, the cost is (w − 2)² times the mean of x squared, so it can be computed at the parameter values from the runs in Section 05.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3])
+
+def cost(w):
+    return np.mean((w * x - 2 * x) ** 2)
+
+for w in [4.666667, -1.555556, 6.740741]:
+    print(round(cost(w), 2))</pre>
+  <pre class="output">33.19
+59.0
+104.88</pre>
+  <p>These are the parameter values at lr = 0.25, and the cost rises at every step: 33.19, then 59.0, then 104.88. A cost that rises from step to step is the first sign of divergence. A falling cost that flattens is convergence. A cost that falls but bounces up and down is oscillation. In practice you plot the cost against the step number, and the shape of that curve is your diagnosis.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — why unscaled features force a smaller rate</p>
+    <pre class="code">import numpy as np
+
+raw = np.array([10, 20, 30])
+scaled = np.array([0, 0.5, 1])
+
+print(round(2 / (2 * np.mean(raw ** 2)), 4))
+print(round(2 / (2 * np.mean(scaled ** 2)), 2))</pre>
+    <pre class="output">0.0021
+2.4</pre>
+    <p>With the raw inputs 10, 20 and 30, the largest stable rate is about 0.0021. After scaling to 0 to 1, it rises to 2.4. The same algorithm, with the same data relationship, is more than a thousand times more tolerant of its rate once the features are scaled. This is the link to Day 62: scaling is also a way of making the learning rate usable.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — deciding when to stop a training run</p>
+    <p>A team sees a cost curve that drops steeply for the first 40 steps and then flattens to within 0.001 of its final value over the next 20. Continuing would cost more compute for almost no gain. The reasonable decision is to stop once the cost has stopped falling meaningfully, and to record the step count and final cost, so that the result can be reproduced and compared with other rates.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Choosing a rate from one run.</strong> Compare at least a few rates and their cost curves before committing.</p>
+    <p><strong>Mistake 2 — Stopping at a fixed number of steps without looking at the cost.</strong> A flat cost means convergence. A fixed count can stop too early or waste time.</p>
+    <p><strong>Mistake 3 — Ignoring feature scale.</strong> Unscaled features can make a rate that looked safe diverge. Scale first, then tune the rate.</p>
+    <p><strong>Mistake 4 — Calling oscillation convergence.</strong> A cost that bounces up and down is not settling. Lower the rate until the bounces stop.</p>
+    <p><strong>Mistake 5 — Raising the rate to speed things up without checking the cost.</strong> A faster run that diverges is slower in the end, because the run has to restart.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Rate explorer (interactive)</h2>
+  <p>The data is the same as Section 03: x = 1, 2, 3 and y = 2, 4, 6. Move the slider to choose a learning rate between 0.01 and 0.30. The explorer runs ten steps from w = 0, and reports where w ends up and whether the run converged, oscillated or diverged.</p>
+  <div class="solver">
+    <h3>w ← w − lr × gradient, ten steps from w = 0</h3>
+    <div class="solver-row">
+      lr =
+      <input type="range" id="lrRange" min="1" max="30" value="10" aria-label="learning rate">
+      <span id="lrValue" class="hi">0.10</span>
+    </div>
+    <div class="solver-out" id="lrOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output (work on paper first)</h2>
+  <p>Predict each output, then press <em>Reveal</em>.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quick self-check (8 questions)</h2>
+  <p>Pick one answer per question. Feedback appears straight away.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead:</strong> On Day 67 you move from one feature to several. Multiple linear regression has one weight per feature, and the same gradient steps apply to each of them. Scaling and a sensible rate matter even more when the features differ in size.</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 66 of 210 · AI &amp; ML Study Plan · Phase 3: Machine Learning</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Rate explorer ----------
+  const xs = [1, 2, 3];
+  const ys = [2, 4, 6];
+  const lrRange = document.getElementById('lrRange');
+  const lrValue = document.getElementById('lrValue');
+  const lrOut = document.getElementById('lrOut');
+
+  function runSteps(lr, steps){
+    let w = 0;
+    const errs = [];
+    for (let s = 0; s < steps; s++) {
+      const r = xs.map(function(x, i){ return w * x - ys[i]; });
+      const dw = r.reduce(function(acc, v, i){ return acc + 2 * v * xs[i]; }, 0) / xs.length;
+      w = w - lr * dw;
+      errs.push(w - 2);
+    }
+    return { w: w, errs: errs };
+  }
+
+  function render(){
+    const lr = Number(lrRange.value) / 100;
+    lrValue.textContent = lr.toFixed(2);
+    const res = runSteps(lr, 10);
+    const first = Math.abs(res.errs[0]);
+    const last = Math.abs(res.errs[res.errs.length - 1]);
+    let signChanges = 0;
+    for (let i = 1; i < res.errs.length; i++) {
+      if (Math.sign(res.errs[i]) !== Math.sign(res.errs[i - 1])) signChanges++;
+    }
+    let status;
+    if (last > first) {
+      status = '<span class="warn">Diverging: each step overshoots by more than the last.</span>';
+    } else if (last < 0.01) {
+      status = '<span class="ok">Converged: the cost has flattened near its minimum.</span>';
+    } else if (signChanges >= 2) {
+      status = '<span class="warn">Oscillating, but shrinking. Converging, but slowly and by swinging from side to side.</span>';
+    } else {
+      status = 'Converging slowly: the error shrinks but has not yet reached its minimum.';
+    }
+    let html = 'after 10 steps: w = <span class="hi">' + res.w.toFixed(2) + '</span> (exact answer 2)<br>';
+    html += 'error after step 1: ' + res.errs[0].toFixed(2) + ' &nbsp; after step 10: ' + res.errs[res.errs.length - 1].toFixed(2) + '<br>';
+    html += status;
+    lrOut.innerHTML = html;
+  }
+  lrRange.addEventListener('input', render);
+  render();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "lr = 0.5\ng = 4\nprint(lr * g)", a: "2.0" },
+    { q: "w = 1.0\nprint(w - 0.1 * 10)", a: "0.0" },
+    { q: "e = -2.0\nfactor = 0.5\nprint(e * factor)", a: "-1.0" },
+    { q: "e = 1.0\nfactor = -2.0\nprint(e * factor, e * factor * factor)", a: "-2.0 4.0" },
+    { q: "factor = 0.9\nprint(round(factor ** 10, 3))", a: "0.349" },
+    { q: "print(abs(-0.5) > abs(0.2))", a: "True" },
+    { q: "import numpy as np\nx = np.array([1, 2])\nprint(np.mean(x ** 2))", a: "2.5" },
+    { q: "print(round(2 / (2 * 2.5), 2))", a: "0.4" },
+    { q: "signs = [1, -1, 1]\nprint(sum(1 for a, b in zip(signs, signs[1:]) if a != b))", a: "2" },
+    { q: "print(max(abs(v) for v in [0.5, -2.0, 1.0]))", a: "2.0" },
+    { q: "lr = 0.3\nprint(lr < 0.2143)", a: "False" },
+    { q: "import numpy as np\nprint(round(2 / (2 * np.mean(np.array([10, 20, 30]) ** 2)), 4))", a: "0.0021" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can explain what the learning rate multiplies and how it sets the step size",
+    "I can tell slow convergence, convergence, oscillation and divergence apart from the cost",
+    "I can find the largest stable rate for a one-feature problem",
+    "I can explain why scaling features changes the safe learning rate",
+    "I can name a rule for stopping a run based on the cost curve"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function update(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 67.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 67.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', update);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  update();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "What does the learning rate multiply?",
+      opts: ["The labels", "The gradient, to set the size of each step", "The number of rows", "The test score"],
+      correct: 1,
+      explain: "The update is the learning rate times the gradient, so the rate scales how far each step moves."
+    },
+    {
+      q: "What happens when the learning rate is too small?",
+      opts: [
+        "The cost jumps up at once",
+        "Convergence is very slow and needs many steps",
+        "The model overfits immediately",
+        "The labels change"
+      ],
+      correct: 1,
+      explain: "Tiny steps make progress, but the run takes far longer than it needs to."
+    },
+    {
+      q: "What does an oscillating cost or parameter suggest?",
+      opts: [
+        "The rate is too large, so each step overshoots",
+        "The model is finished",
+        "The data is empty",
+        "Nothing about the rate"
+      ],
+      correct: 0,
+      explain: "Swinging from side to side means the steps overshoot the minimum each time."
+    },
+    {
+      q: "What makes gradient descent diverge?",
+      opts: [
+        "A rate large enough that each step overshoots by more than the last",
+        "A rate of exactly 0.1",
+        "Too many rows",
+        "A small cost"
+      ],
+      correct: 0,
+      explain: "When each overshoot is bigger than the one before, the error grows and the run blows up."
+    },
+    {
+      q: "For this one-feature example, roughly what is the largest stable rate?",
+      opts: ["0.01", "0.1", "About 0.21", "1.0"],
+      correct: 2,
+      explain: "The limit is 2 divided by 2 × mean of x squared, which is about 0.2143 here."
+    },
+    {
+      q: "Why does scaling features help gradient descent?",
+      opts: [
+        "Scaling removes the labels",
+        "Large-valued features make the safe rate much smaller",
+        "numpy requires it",
+        "It makes the cost negative"
+      ],
+      correct: 1,
+      explain: "With large inputs, the curvature of the cost is large, so only a tiny rate is stable. Scaling reduces that curvature."
+    },
+    {
+      q: "How do you tell convergence from a slow run?",
+      opts: [
+        "Slow runs have a falling cost; converged runs have a flat cost near its minimum",
+        "They always look the same",
+        "Slow runs always increase",
+        "Only by reading the file name"
+      ],
+      correct: 0,
+      explain: "A slow run is still falling. A converged run has flattened, with little change between steps."
+    },
+    {
+      q: "Which is a sound way to pick a learning rate?",
+      opts: [
+        "Pick the first value you try",
+        "Compare several rates and check their cost curves",
+        "Use the largest rate possible",
+        "Never change it"
+      ],
+      correct: 1,
+      explain: "Comparing cost curves shows which rate converges fastest without diverging."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 67.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>
