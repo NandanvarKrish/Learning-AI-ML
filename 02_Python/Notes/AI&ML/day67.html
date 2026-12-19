@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 67 — Multiple Linear Regression</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select{
+  padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.solver canvas{display:block; max-width:100%; height:auto; background:#fbf8f1; border-radius:4px; margin-top:12px;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 67 of 210 · Phase 3: Machine Learning</span>
+    <h1>Multiple Linear Regression</h1>
+    <div class="subtitle">~2 hours · Builds on Day 65 (gradients), Day 66 (learning rate) and Day 62 (scaling)</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Write a prediction with several features as a weighted sum, and in matrix form</li>
+        <li>Compute the gradients for several weights and the intercept, and take one step</li>
+        <li>Check a fit against the exact least-squares answer</li>
+        <li>Say what a weight means, and when weights can and cannot be compared</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Most real prediction problems have more than one input. A house price depends on its area, its number of rooms and its age. Multiple linear regression keeps the same idea as Days 64 to 66, a weighted sum plus an intercept, and adds one weight for each feature. Training is the same too: compute the gradients, take a step, and repeat. What changes is the bookkeeping, and that is where matrix notation earns its place.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> The model with several features</h2>
+  <p>With features x1, x2 and so on, the prediction is y-hat = w1 × x1 + w2 × x2 + b. Stacking the rows of data into a matrix X, where each row is one example and each column is one feature, the same model is written as y-hat = X w + b. In code, <code>X @ w</code> computes every row's weighted sum in one step.</p>
+  <pre class="code">import numpy as np
+
+X = np.array([[1, 1], [2, 0], [3, 2], [4, 1]])
+w = np.array([2, 3])
+b = 1
+
+print((X @ w + b).tolist())</pre>
+  <pre class="output">[6, 5, 13, 12]
+</pre>
+  <p>The four predictions match the labels 6, 5, 13 and 12 exactly, because the data was built from these weights. Each row's prediction is a weighted sum of its own features, plus the intercept. The matrix form does this for all rows at once, which is also how training is written in practice.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Gradients for several weights</h2>
+  <p>Let r = X w + b − y be the residuals. The gradient for the weight vector is (2 / n) × Xᵀ r, one entry per feature, and the gradient for the intercept is 2 × the mean of r. Each weight gets its own gradient, but all of them come from the same residuals. The step then updates every weight and the intercept together, as on Day 65.</p>
+  <pre class="code">import numpy as np
+
+X = np.array([[1, 1], [2, 0], [3, 2], [4, 1]])
+y = np.array([6, 5, 13, 12])
+w = np.zeros(2)
+b = 0.0
+lr = 0.01
+
+r = X @ w + b - y
+grad_w = 2 * X.T @ r / len(y)
+grad_b = 2 * np.mean(r)
+
+w = w - lr * grad_w
+b = b - lr * grad_b
+print(np.round(w, 3).tolist(), round(b, 3))</pre>
+  <pre class="output">[0.515, 0.22] 0.18</pre>
+  <p>Starting from zero weights, the residuals are the negated labels. The first weight's gradient is −51.5 and the second's is −22.0, so the first weight moves more, because the first feature is larger on average. The intercept's gradient is −18.0. One step with a rate of 0.01 gives weights of 0.515 and 0.22 and an intercept of 0.18. These are a start: repeating the step, as in Days 65 and 66, moves them towards 2, 3 and 1.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Checking against the exact answer</h2>
+  <p>For this many features, there is also a direct least-squares solver. It needs a column of ones added to X so that the intercept is treated like any other weight. The first value it returns is the intercept.</p>
+  <pre class="code">import numpy as np
+
+X = np.array([[1, 1], [2, 0], [3, 2], [4, 1]])
+y = np.array([6, 5, 13, 12])
+
+X1 = np.column_stack([np.ones(len(y)), X])
+coef = np.linalg.lstsq(X1, y, rcond=None)[0]
+print(np.round(coef, 2).tolist())</pre>
+  <pre class="output">[1.0, 2.0, 3.0]</pre>
+  <p>The solver returns an intercept of 1.0, then the weights 2.0 and 3.0, which are the values the data was built from. Gradient descent reaches the same answer in many steps. Use the direct solver to check that your training loop is correct on data whose answer you know.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> What a weight means</h2>
+  <p>A weight says how much the prediction changes when that feature rises by one unit, with the other features held fixed. In the example, the weight of 2 on the first feature means each extra unit of x1 adds 2 to the prediction, when x2 stays the same. That reading is only as good as the units. A weight on area in square metres and a weight on rooms are measured on different scales, so their sizes cannot be compared directly.</p>
+  <div class="key">
+    <strong class="label">Compare weights only after scaling</strong>
+    To ask which feature matters more, scale the features first (Day 62), then compare the weights. Unscaled weights mostly reflect the units the feature was recorded in.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Correlated features and scale</h2>
+  <p>Two features that carry almost the same information make the problem hard. If x2 is nearly a copy of x1, many different pairs of weights give almost the same predictions, so the weights become unstable and hard to interpret. A large feature also makes gradient descent sensitive to its rate, as Day 66 showed. Scaling helps with the rate, and removing or combining redundant features helps with the instability.</p>
+  <table>
+    <tr><th>Situation</th><th>What goes wrong</th><th>What helps</th></tr>
+    <tr><td>Features on very different scales</td><td>Gradient descent is unstable for the large one</td><td>Scale the features first</td></tr>
+    <tr><td>Two features nearly identical</td><td>Weights are unstable and hard to read</td><td>Drop or combine one of them</td></tr>
+    <tr><td>Prediction far outside the training range</td><td>The line may not hold there</td><td>Check the range before trusting the output</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — predicting a new example with the fitted weights</p>
+    <pre class="code">import numpy as np
+
+x_new = np.array([5, 2])
+w = np.array([2, 3])
+b = 1
+print(x_new @ w + b)</pre>
+    <pre class="output">17</pre>
+    <p>The new example has x1 = 5 and x2 = 2, so the prediction is 2 × 5 + 3 × 2 + 1 = 17. The same calculation gives every row's prediction in the earlier code: a dot product of the features with the weights, plus the intercept.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — a house price in lakh rupees</p>
+    <pre class="code">rooms, area = 3, 120
+price = 30 * rooms + 0.8 * area + 5
+print(price)</pre>
+    <pre class="output">191.0</pre>
+    <p>If a fitted model has 30 per room, 0.8 per square metre and an intercept of 5 lakh, a 3-room, 120-square-metre house is predicted at 191.0 lakh. The rooms term contributes 90, the area term 96, and the intercept 5. Showing each contribution helps a buyer see what drives the estimate.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Comparing unscaled weights as if they were importance.</strong> Scale first, or the units decide the answer.</p>
+    <p><strong>Mistake 2 — Leaving out the intercept.</strong> Without it, the line is forced through zero, which is rarely right.</p>
+    <p><strong>Mistake 3 — Mixing up the shapes.</strong> X has one row per example and one column per feature. A column of ones is needed for the intercept in the direct solver.</p>
+    <p><strong>Mistake 4 — Keeping two almost identical features.</strong> The weights split the credit between them arbitrarily, and the model gains nothing.</p>
+    <p><strong>Mistake 5 — Predicting far outside the training range.</strong> The fitted line was only checked where the data existed.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Weight explorer (interactive)</h2>
+  <p>The data is the same as Section 02: four rows of two features, with labels 6, 5, 13 and 12. The intercept is fixed at 1. Move the two sliders to choose w1 and w2 between 0 and 4. The explorer shows the predictions and the mean squared error, and the error is zero only at the weights the data was built from.</p>
+  <div class="solver">
+    <h3>predict = w1 · x1 + w2 · x2 + 1</h3>
+    <div class="solver-row">
+      w1 =
+      <input type="range" id="mfW1" min="0" max="40" value="20" aria-label="weight one">
+      <span id="mfW1v" class="hi">2.0</span>
+    </div>
+    <div class="solver-row">
+      w2 =
+      <input type="range" id="mfW2" min="0" max="40" value="20" aria-label="weight two">
+      <span id="mfW2v" class="hi">2.0</span>
+    </div>
+    <div class="solver-out" id="mfOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output (work on paper first)</h2>
+  <p>Predict each output, then press <em>Reveal</em>.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quick self-check (8 questions)</h2>
+  <p>Pick one answer per question. Feedback appears straight away.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead:</strong> On Day 68 you keep the linear model but allow curves: polynomial regression adds powers of a feature as new columns, so a straight-line model can follow a bend in the data. The matrix form you used today carries over unchanged.</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 67 of 210 · AI &amp; ML Study Plan · Phase 3: Machine Learning</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Weight explorer ----------
+  const X = [[1, 1], [2, 0], [3, 2], [4, 1]];
+  const ys = [6, 5, 13, 12];
+  const B = 1;
+  const w1Range = document.getElementById('mfW1');
+  const w2Range = document.getElementById('mfW2');
+  const w1v = document.getElementById('mfW1v');
+  const w2v = document.getElementById('mfW2v');
+  const mfOut = document.getElementById('mfOut');
+
+  function render(){
+    const w1 = Number(w1Range.value) / 10;
+    const w2 = Number(w2Range.value) / 10;
+    w1v.textContent = w1.toFixed(1);
+    w2v.textContent = w2.toFixed(1);
+    const preds = X.map(function(row){ return w1 * row[0] + w2 * row[1] + B; });
+    const mse = preds.reduce(function(acc, p, i){ return acc + (p - ys[i]) * (p - ys[i]); }, 0) / ys.length;
+    let html = 'predictions: [' + preds.map(function(p){ return p.toFixed(1); }).join(', ') + ']<br>';
+    html += 'labels: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[6, 5, 13, 12]<br>';
+    html += 'mean squared error: <span class="hi">' + mse.toFixed(2) + '</span><br>';
+    html += mse < 1e-9
+      ? '<span class="ok">Exact: these are the weights the data was built from.</span>'
+      : '<span class="warn">Not yet. Try w1 = 2 and w2 = 3 for zero error.</span>';
+    mfOut.innerHTML = html;
+  }
+  w1Range.addEventListener('input', render);
+  w2Range.addEventListener('input', render);
+  render();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "import numpy as np\nX = np.array([[1, 2], [3, 4]])\nprint(X.shape)", a: "(2, 2)" },
+    { q: "import numpy as np\nX = np.array([[1, 0], [0, 1]])\nw = np.array([5, 7])\nprint(X @ w)", a: "[5 7]" },
+    { q: "import numpy as np\nprint(np.array([1, 2]) @ np.array([3, 4]))", a: "11" },
+    { q: "import numpy as np\nprint(np.zeros(3).shape)", a: "(3,)" },
+    { q: "w = [2, 3]\nx = [1, 1]\nprint(sum(a * b for a, b in zip(w, x)) + 1)", a: "6" },
+    { q: "import numpy as np\nprint(np.array([[1, 2]]).T.shape)", a: "(2, 1)" },
+    { q: "import numpy as np\nr = np.array([1, -1])\nX = np.array([[1], [2]])\nprint((2 * X.T @ r)[0])", a: "-2" },
+    { q: "import numpy as np\nprint(round(np.mean(np.array([2, 4])), 1))", a: "3.0" },
+    { q: "print(30 * 3 + 0.8 * 120 + 5)", a: "191.0" },
+    { q: "import numpy as np\nprint(np.linalg.matrix_rank(np.array([[1, 2], [2, 4]])))", a: "1" },
+    { q: "print(len([[1, 2], [3, 4], [5, 6]]), len([1, 2]))", a: "3 2" },
+    { q: "import numpy as np\nprint(np.round(np.array([0.515, 0.22]), 1).tolist())", a: "[0.5, 0.2]" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can write a prediction with several features as a weighted sum, and in matrix form",
+    "I can compute the gradient for each weight and for the intercept from the same residuals",
+    "I can check a fit against the direct least-squares solver",
+    "I can say what a weight means, and when weights can be compared",
+    "I can name the problems caused by correlated features and by features on different scales"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function update(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 68.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 68.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', update);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  update();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "In multiple linear regression, what is the prediction?",
+      opts: [
+        "A weighted sum of the features plus the intercept",
+        "The largest feature",
+        "A random value",
+        "The label squared"
+      ],
+      correct: 0,
+      explain: "Each feature is multiplied by its weight, the products are added, and the intercept is added to the total."
+    },
+    {
+      q: "What does each row of the matrix X hold?",
+      opts: ["One label", "One example, with one value per feature", "The learning rate", "The cost"],
+      correct: 1,
+      explain: "Each row is one example, and each column is one feature."
+    },
+    {
+      q: "Why can't weights be compared directly without scaling?",
+      opts: [
+        "Weights are always equal",
+        "Features in different units produce weights of different sizes",
+        "Weights are text",
+        "Scaling only applies to labels"
+      ],
+      correct: 1,
+      explain: "A weight depends on the unit of its feature, so the sizes mostly reflect the units."
+    },
+    {
+      q: "What is the matrix form of the weight gradient?",
+      opts: [
+        "Xᵀ times the residuals, scaled by 2 over n",
+        "X times the labels",
+        "The mean of the labels",
+        "The number of labels"
+      ],
+      correct: 0,
+      explain: "Each feature's gradient is the sum of its column times the residuals, scaled by 2 over n."
+    },
+    {
+      q: "What does the direct least-squares solver give for the exact data?",
+      opts: [
+        "The least-squares solution, in one calculation",
+        "Random noise added to the data",
+        "The intercept removed",
+        "A plot of the data"
+      ],
+      correct: 0,
+      explain: "The solver finds the best-fitting weights and intercept directly, which is a check on gradient descent."
+    },
+    {
+      q: "Why can two highly correlated features cause trouble?",
+      opts: [
+        "They make the matrix uninformative",
+        "Their weights become unstable and hard to interpret",
+        "They always push the cost to zero",
+        "They change the labels"
+      ],
+      correct: 1,
+      explain: "Many pairs of weights give nearly the same predictions, so the weights are unstable."
+    },
+    {
+      q: "Why is predicting far outside the training range risky?",
+      opts: [
+        "The model is only checked where the data existed",
+        "Prediction is always exact",
+        "The label is missing",
+        "Numbers cannot be large"
+      ],
+      correct: 0,
+      explain: "A fitted line has only been tested where there was data, so far outside it the prediction is unsupported."
+    },
+    {
+      q: "What is the intercept in the model?",
+      opts: [
+        "The largest weight",
+        "The learning rate",
+        "The prediction when all features are zero",
+        "The number of rows"
+      ],
+      correct: 2,
+      explain: "The intercept is the value the model predicts when every feature is zero."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 68.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>
