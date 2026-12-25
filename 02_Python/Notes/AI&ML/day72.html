@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 72 — Logistic Regression</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver input[type=number]{
+  width:110px; padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 72 of 210 · Phase 3: Machine Learning</span>
+    <h1>Logistic Regression</h1>
+    <div class="subtitle">~2 hours · Builds on Day 71 (the pipeline) and Day 65 (gradient descent)</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Turn a linear score into a probability with the sigmoid function</li>
+        <li>Explain why logistic regression uses log loss rather than squared error</li>
+        <li>Write the gradient for logistic regression and see that it has the same form as linear regression</li>
+        <li>Train a classifier by gradient descent and read its decision boundary</li>
+        <li>Choose a threshold and say what it trades off</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Many questions have a yes or no answer: will a customer buy, will a message be spam, will a loan default. A straight-line model predicts a number, which can be below 0 or above 1, and that is useless as a probability. Logistic regression keeps the linear score from the previous days, then squeezes it into the range 0 to 1. It is the simplest model for classification, and most classifiers you meet later are built from the same ideas.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> From a score to a probability</h2>
+  <p>Start with the same linear score as before, z = w × x + b. Its value can be any real number. The sigmoid function maps it into the interval from 0 to 1:</p>
+  <div class="key">
+    <strong class="label">Sigmoid</strong>
+    σ(z) = 1 / (1 + e^(−z))
+  </div>
+  <p>A score of 0 gives probability 0.5. Large positive scores approach 1, and large negative scores approach 0. The model's prediction is p = σ(w × x + b), read as the probability that the label is 1.</p>
+  <pre class="code">import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+print(round(float(sigmoid(0.0)), 2))
+print(round(float(sigmoid(2.0)), 3), round(float(sigmoid(-2.0)), 3))</pre>
+  <pre class="output">0.5
+0.881 0.119</pre>
+  <p>The two values for z = 2 and z = −2 add up to 1, which is the symmetry of the sigmoid around 0.5. A score of 2 is 88 percent for class 1, and a score of −2 is 12 percent.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Why log loss, not squared error</h2>
+  <p>Squared error works badly here. When the sigmoid is very confident and wrong, its slope is nearly flat, so the gradient almost vanishes and training stalls. Log loss fixes this. It punishes a confident wrong answer very heavily, which gives a useful gradient even when the prediction is far off.</p>
+  <div class="key">
+    <strong class="label">Log loss for one example</strong>
+    loss = −[ y × log(p) + (1 − y) × log(1 − p) ]<br>
+    Average this over all rows to get the cost.
+  </div>
+  <p>If y = 1 and p is close to 0, the loss is large, as it should be. If y = 1 and p is close to 1, the loss is close to 0. The formula takes the log of the probability the model gave to the correct label, and reports how surprised it should be.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> The gradient has a familiar shape</h2>
+  <p>The gradient of the log loss with respect to the weights turns out to be remarkably simple. Let r = p − y be the error on each row, which is the predicted probability minus the true label. Then:</p>
+  <div class="key">
+    <strong class="label">Logistic regression gradient</strong>
+    dJ/dw = (1/n) × sum of (p − y) × x<br>
+    dJ/db = (1/n) × sum of (p − y)
+  </div>
+  <p>This is the same form as the linear regression gradient on Day 70, with the prediction p replacing the straight-line value. The fitting method is therefore identical: compute the error, multiply by the inputs, average, and step against the gradient. Only the meaning of p has changed.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Training a classifier</h2>
+  <p>The data is eight students, each with the hours they studied (x) and whether they passed (y, 1 for pass). The pattern overlaps: a 4-hour student passed, but a 5-hour student did not. So no line separates the classes perfectly, and the fit is a trade-off.</p>
+  <pre class="code">import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+x = np.array([1, 2, 3, 4, 5, 6, 7, 8], dtype=float)
+y = np.array([0, 0, 0, 1, 0, 1, 1, 1], dtype=float)
+
+w, b, lr = 0.0, 0.0, 0.5
+for _ in range(2000):
+    p = sigmoid(w * x + b)
+    r = p - y
+    w -= lr * np.mean(r * x)
+    b -= lr * np.mean(r)
+
+p = sigmoid(w * x + b)
+print(round(w, 2), round(b, 2))
+print([round(v, 2) for v in p.tolist()])
+pred = (p >= 0.5).astype(int)
+print(pred.tolist(), round(float(np.mean(pred == y)), 3))</pre>
+  <pre class="output">1.28 -5.77
+[0.01, 0.04, 0.13, 0.35, 0.66, 0.87, 0.96, 0.99]
+[0, 0, 0, 0, 1, 1, 1, 1] 0.75</pre>
+  <p>The weight is 1.28 and the intercept is −5.77. The probabilities rise smoothly with hours studied. At 4 hours the model gives 0.35, and at 6 hours 0.87. The predicted labels get 6 of 8 rows right, an accuracy of 0.75. The 4-hour pass and the 5-hour fail are the rows the line cannot satisfy at once.</p>
+  <p>The loss fell from 0.6931 at the start (the value for p = 0.5 everywhere) to 0.3129 after training. That fall is the evidence the training worked, and it is worth printing every time you train a classifier.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> The decision boundary and the threshold</h2>
+  <p>The model's probabilities become labels through a threshold, usually 0.5. The decision boundary is the input where the probability equals the threshold. For a threshold of 0.5 that is where w × x + b = 0, so x = −b / w. Here, −(−5.77) / 1.28 gives 4.5 hours.</p>
+  <div class="key">
+    <strong class="label">The threshold is a choice, not a fact</strong>
+    Lowering the threshold catches more true positives and produces more false alarms. Raising it does the reverse. Pick the threshold from the cost of each kind of error, and check it on held-out rows, not on the training rows.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — one gradient step from the start</p>
+    <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3, 4, 5, 6, 7, 8], dtype=float)
+y = np.array([0, 0, 0, 1, 0, 1, 1, 1], dtype=float)
+p = np.full(8, 0.5)
+print(round(float(np.mean((p - y) * x)), 3), round(float(np.mean(p - y)), 3))</pre>
+    <pre class="output">-0.875 0.0</pre>
+    <p>At w = 0 and b = 0, every probability is 0.5. The weight gradient is −0.875, so the first step increases w, which is what you want: later hours go with passing. The intercept gradient is exactly 0, because four rows pass and four fail, so the balance of errors is even at the start.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — the probability for one student</p>
+    <pre class="code">import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+w, b = 1.28, -5.77
+hours = 6
+print(round(float(sigmoid(w * hours + b)), 2))</pre>
+    <pre class="output">0.87</pre>
+    <p>A student who studies 6 hours has a predicted pass probability of 0.87. The model gives a probability, not a verdict. A tutor might use that number to decide who to check on, while the threshold chosen for that use decides who gets flagged.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Calling the sigmoid output an accuracy.</strong> A probability of 0.87 is a belief, not a 87 percent chance of being right on this row. Calibration is a separate check.</p>
+    <p><strong>Mistake 2 — Using squared error with a sigmoid.</strong> The gradient flattens for confident wrong answers, and training stalls. Use log loss.</p>
+    <p><strong>Mistake 3 — Forgetting the intercept in the boundary.</strong> The boundary is x = −b / w, not −1 / w or −b alone. Check it by plugging the boundary into the sigmoid and getting the threshold back.</p>
+    <p><strong>Mistake 4 — Accepting the default threshold.</strong> 0.5 is a convention. For a rare event, accuracy at 0.5 can look high while every positive case is missed.</p>
+    <p><strong>Mistake 5 — Judging by accuracy alone.</strong> On imbalanced labels, a model that always predicts the majority class scores well on accuracy. Look at the confusion counts and at precision and recall (Day 61).</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Interactive: the threshold dial</h2>
+  <div class="solver">
+    <h3>Probability and decision for any student</h3>
+    <p style="color:var(--paper); margin:0 0 6px;">Fitted model: w = 1.2820, b = −5.7690. Pick hours and a threshold.</p>
+    <div class="solver-row">
+      <label for="lgHours">hours</label>
+      <input type="number" id="lgHours" step="0.5" value="6">
+      <label for="lgT">threshold</label>
+      <input type="number" id="lgT" step="0.05" min="0.05" max="0.95" value="0.5">
+      <button type="button" id="lgBtn">Check</button>
+    </div>
+    <div class="solver-out" id="lgOut"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output</h2>
+  <p>Work out each answer before you open it.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quiz</h2>
+  <div id="quiz"></div>
+  <div class="score" id="score">Score: 0 / 8</div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead.</strong> Day 73 is K-Nearest Neighbors, a classifier with no fitted weights at all. It predicts from the labels of the closest training rows, which gives a different view of the same question: what does a new input look like compared with the rows we already labelled?
+</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 72 of 210 · AI &amp; ML Course · Logistic Regression</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Threshold dial ----------
+  const W = 1.282012331623739, B = -5.768950859492237;
+  const hoursIn = document.getElementById('lgHours');
+  const tIn = document.getElementById('lgT');
+  const lgBtn = document.getElementById('lgBtn');
+  const lgOut = document.getElementById('lgOut');
+
+  function check(){
+    const h = Number(hoursIn.value);
+    const t = Number(tIn.value);
+    if (!isFinite(h) || !isFinite(t) || t <= 0 || t >= 1) {
+      lgOut.textContent = 'Enter hours, and a threshold between 0 and 1.';
+      return;
+    }
+    const p = 1 / (1 + Math.exp(-(W * h + B)));
+    const label = p >= t ? 1 : 0;
+    const boundary = (Math.log(t / (1 - t)) - B) / W;
+    let msg = 'probability of passing = <span class="hi">' + p.toFixed(3) + '</span><br>';
+    msg += 'predicted label at threshold ' + t.toFixed(2) + ' = <span class="hi">' + label + '</span><br>';
+    msg += 'decision boundary at this threshold = <span class="hi">' + boundary.toFixed(2) + ' hours</span><br>';
+    msg += label === 1
+      ? '<span class="ok">Flagged as a pass.</span>'
+      : '<span class="warn">Flagged as a fail.</span>';
+    lgOut.innerHTML = msg;
+  }
+  lgBtn.addEventListener('click', check);
+  hoursIn.addEventListener('input', check);
+  tIn.addEventListener('input', check);
+  check();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "import numpy as np\nprint(np.exp(0).item())", a: "1.0" },
+    { q: "print(round(1 / (1 + 1), 2))", a: "0.5" },
+    { q: "print(round(1 / (1 + 3), 2))", a: "0.25" },
+    { q: "print(round(1 - 0.8, 2))", a: "0.2" },
+    { q: "import numpy as np\nprint(np.array([0, 1, 1]).astype(float).tolist())", a: "[0.0, 1.0, 1.0]" },
+    { q: "print(0 * 2 + (1 - 0) * 1)", a: "1" },
+    { q: "print(max(0.0, min(1.0, 1.4)))", a: "1.0" },
+    { q: "import numpy as np\nprint(np.mean(np.array([0.5, 0.5]) - np.array([1.0, 0.0])).item())", a: "0.0" },
+    { q: "print(round(-(-5.77) / 1.28, 2))", a: "4.51" },
+    { q: "print(int(0.7 >= 0.5))", a: "1" },
+    { q: "print(int(0.3 >= 0.5))", a: "0" },
+    { q: "import numpy as np\nprint(np.sum(np.array([1, 0, 1]) == np.array([1, 1, 1])).item())", a: "2" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can turn a linear score into a probability with the sigmoid",
+    "I can explain why log loss suits classification better than squared error",
+    "I can write the logistic gradient and see that it matches the linear form",
+    "I can train a classifier by gradient descent and check that the loss fell",
+    "I can compute a decision boundary and explain how the threshold changes it"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function checkUpdate(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 73.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 73.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', checkUpdate);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  checkUpdate();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "What does the sigmoid function do?",
+      opts: ["Adds a column of ones", "Maps any real score into the range 0 to 1", "Sorts the rows", "Computes the mean"],
+      correct: 1,
+      explain: "The sigmoid squeezes any real-valued score into an interval from 0 to 1, so it can be read as a probability."
+    },
+    {
+      q: "What probability does a score of 0 give?",
+      opts: ["It is undefined", "1", "0.5", "0"],
+      correct: 2,
+      explain: "σ(0) = 1 / (1 + e⁰) = 1 / 2 = 0.5."
+    },
+    {
+      q: "Why use log loss instead of squared error for logistic regression?",
+      opts: [
+        "It keeps the gradient useful for confident wrong predictions",
+        "It is always smaller",
+        "It removes the intercept",
+        "It makes the sigmoid linear"
+      ],
+      correct: 0,
+      explain: "With squared error and a sigmoid, the gradient flattens when the model is confidently wrong, so training stalls."
+    },
+    {
+      q: "What is the logistic regression gradient for w?",
+      opts: [
+        "(1/n) × sum of (p − y) × x",
+        "(1/n) × sum of x",
+        "sum of y",
+        "(1/n) × sum of log(p)"
+      ],
+      correct: 0,
+      explain: "It has the same form as the linear gradient, with the predicted probability p in place of the straight-line value."
+    },
+    {
+      q: "Why is the 4-hour pass and 5-hour fail hard to fit with one line?",
+      opts: [
+        "Their labels are both 1",
+        "They have the same hours",
+        "The sigmoid is missing",
+        "The classes overlap, so no line separates them perfectly"
+      ],
+      correct: 3,
+      explain: "A 4-hour student passed and a 5-hour student failed, so the classes overlap and any line must trade off errors."
+    },
+    {
+      q: "With w = 1.28 and b = −5.77, where is the decision boundary at threshold 0.5?",
+      opts: ["0.5 hours", "1.28 hours", "4.5 hours", "5.77 hours"],
+      correct: 2,
+      explain: "At threshold 0.5 the score is 0, so x = −b / w = 5.77 / 1.28 ≈ 4.5."
+    },
+    {
+      q: "Lowering the threshold from 0.5 to 0.3 does what?",
+      opts: [
+        "Catches more positives, with more false alarms",
+        "Catches fewer positives",
+        "Changes the weights",
+        "Removes the intercept"
+      ],
+      correct: 0,
+      explain: "A lower threshold labels more rows as positive, which finds more true positives and also more false positives."
+    },
+    {
+      q: "Why should the threshold be checked on held-out rows?",
+      opts: [
+        "Training rows never have labels",
+        "Held-out rows are always larger",
+        "Thresholds only apply to test data",
+        "Choosing it on training rows can overfit the choice to that sample"
+      ],
+      correct: 3,
+      explain: "Like any choice made from data, the threshold should be validated on rows that did not influence it."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 73.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>

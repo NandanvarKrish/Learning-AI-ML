@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 72 — Logistic regression, seen and trained</title>
+<style>
+:root{
+  --paper:#f3f6f2;
+  --grid:#dde7e0;
+  --card:#ffffff;
+  --edge:#cfdcd3;
+  --ink:#1e2a27;
+  --soft:#5b6b66;
+  --green:#1f7a57;
+  --red:#c8432f;
+  --gold:#e0a100;
+  --blue:#2b5ea7;
+  --slate:#8a9592;
+  --serif:"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans:"Trebuchet MS", "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono:"Consolas", "Courier New", monospace;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; color:var(--ink); font-family:var(--sans); line-height:1.6; background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:28px 28px;
+}
+main{max-width:860px; margin:0 auto; padding:48px 22px 80px}
+h1{font-family:var(--serif); font-size:40px; line-height:1.15; margin:0 0 10px; font-weight:normal}
+h2{font-family:var(--serif); font-size:26px; font-weight:normal; margin:0 0 8px}
+p{margin:0 0 12px; max-width:64ch}
+.lede{font-size:18px; color:var(--soft)}
+.meta{font-size:14px; color:var(--soft)}
+.goals{margin-top:20px; padding:16px 20px; background:var(--card); border:1px solid var(--edge); border-radius:10px; font-size:15px}
+.goals ul{margin:8px 0 0 18px; padding:0}
+.goals li{margin:4px 0}
+.scene{background:var(--card); border:1px solid var(--edge); border-radius:10px; padding:26px 26px 22px; margin:30px 0; box-shadow:0 1px 0 var(--edge)}
+.stage{display:flex; flex-wrap:wrap; gap:18px; justify-content:center; align-items:flex-start}
+.stage svg{width:100%; max-width:640px; height:auto; overflow:visible}
+.stage.two svg{width:auto; flex:1 1 300px; max-width:420px}
+svg text{font-family:var(--sans); fill:var(--ink)}
+.controls{display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin:16px 0 6px}
+.controls label{font-size:15px}
+.controls output{font-family:var(--mono); font-weight:bold; min-width:3.5em; display:inline-block}
+input[type=range]{width:min(260px,70vw); accent-color:var(--gold)}
+button{font:inherit; font-weight:bold; cursor:pointer; color:#fff; background:var(--blue); border:none; border-radius:6px; padding:9px 16px}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5; cursor:default}
+button.alt{background:transparent; color:var(--ink); border:2px solid var(--ink)}
+button[aria-pressed="true"]{background:var(--ink); color:#fff}
+button:focus-visible, input:focus-visible, summary:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
+.readout{font-family:var(--mono); font-size:14px; background:#f4f7f5; border:1px solid var(--edge); border-radius:8px; padding:12px 14px; margin-top:12px; line-height:1.8; overflow-wrap:anywhere}
+.ok{color:var(--green); font-weight:bold}
+.bad{color:var(--red); font-weight:bold}
+.hi{color:var(--blue); font-weight:bold}
+.where{margin-top:14px; padding:10px 14px; border-left:3px solid var(--gold); background:#fbf6e6; font-size:15px; border-radius:0 6px 6px 0}
+.key{margin:14px 0; padding:14px 18px; border:1px solid var(--edge); border-left:4px solid var(--blue); border-radius:8px; background:#fbfcfb; font-family:var(--mono); font-size:15px; line-height:1.8}
+.key b{font-family:var(--sans); display:block; margin-bottom:4px; font-size:14px}
+.card-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:14px; margin-top:12px}
+.card{border:1px solid var(--edge); border-radius:8px; padding:14px 16px; background:#fbfcfb}
+.card b{display:block; margin-bottom:4px}
+pre.code{background:var(--ink); color:#f5efe3; font-family:var(--mono); font-size:14px; padding:14px 16px; border-radius:8px; overflow-x:auto; margin:10px 0; line-height:1.55}
+pre.output{background:#1f2834; color:#8fd1ac; font-family:var(--mono); font-size:14px; padding:10px 14px; border-radius:8px; margin:6px 0 12px; overflow-x:auto}
+details{background:#fbfcfb; border:1px solid var(--edge); border-radius:8px; margin:10px 0}
+summary{cursor:pointer; padding:12px 16px; font-weight:bold; list-style:none; display:flex; justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+"; color:var(--blue); font-size:20px}
+details[open] summary::after{content:"–"}
+.details-body{padding:0 16px 14px; color:var(--soft); white-space:pre-line}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px}
+.checklist input{transform:scale(1.2); margin-right:10px}
+.result{margin-top:12px; padding:12px 16px; border-radius:8px; background:#eef4ff; font-size:15px}
+.quiz-q{background:#fbfcfb; border:1px solid var(--edge); border-radius:8px; padding:16px; margin:12px 0}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px}
+.opt{display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0; border:1px solid var(--edge); border-radius:6px; background:#ffffff; cursor:pointer; font:inherit; font-size:15px; color:var(--ink)}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt:disabled{cursor:default}
+.opt.correct{background:#e4f2ea; border-color:var(--green); color:var(--green); font-weight:bold}
+.opt.wrong{background:#fbe7e1; border-color:var(--red); color:var(--red)}
+.feedback{margin-top:10px; font-size:14px; color:var(--soft)}
+.score{font-family:var(--mono); font-size:15px; margin-top:10px}
+.tie{margin-top:30px; padding:16px 20px; border-left:4px solid var(--gold); background:#fbf6e6; border-radius:0 8px 8px 0}
+footer{max-width:860px; margin:40px auto 0; padding:20px 22px 0; border-top:1px solid var(--edge); color:var(--soft); font-size:13px}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
+@media (max-width:560px){ h1{font-size:30px} h2{font-size:22px} .scene{padding:20px 16px} }
+</style>
+</head>
+<body>
+<main>
+
+  <h1>Logistic regression, seen and trained</h1>
+  <p class="lede">A straight line predicts a number. A yes-or-no question needs a probability between 0 and 1. Logistic regression takes the same linear score and squeezes it into that range, then trains by the same gradient steps you used on Day 70.</p>
+  <p class="meta">Day 72 of 210 · Phase 3: Machine Learning · about 2 hours · builds on Day 71 and Day 65</p>
+
+  <div class="goals">
+    <b>By the end of today you should be able to:</b>
+    <ul>
+      <li>Turn a linear score into a probability with the sigmoid function</li>
+      <li>Explain why logistic regression uses log loss rather than squared error</li>
+      <li>Write the gradient for logistic regression and see that it has the same form as linear regression</li>
+      <li>Train a classifier by gradient descent and read its decision boundary</li>
+      <li>Choose a threshold and say what it trades off</li>
+    </ul>
+  </div>
+
+  <!-- SCENE 1: sigmoid -->
+  <section class="scene" aria-labelledby="t1">
+    <h2 id="t1">1. Squeezing a score into a probability</h2>
+    <p>The linear score z = w × x + b can be any real number. The sigmoid σ(z) = 1 / (1 + e<sup>−z</sup>) maps it into the interval from 0 to 1. Drag z and watch the point slide along the S-curve.</p>
+    <div class="stage"><svg id="s1svg" viewBox="0 0 640 300" role="img" aria-label="Sigmoid curve with a movable point"></svg></div>
+    <div class="controls">
+      <label for="zS">score z <output id="ozS">2.0</output></label>
+      <input type="range" id="zS" min="-6" max="6" step="0.1" value="2">
+    </div>
+    <div class="readout" id="out1" aria-live="polite"></div>
+    <div class="where"><b>Symmetry:</b> σ(2) and σ(−2) add up to 1. A score of 0 is exactly 0.5, the midpoint of the S.</div>
+  </section>
+
+  <!-- SCENE 2: log loss -->
+  <section class="scene" aria-labelledby="t2">
+    <h2 id="t2">2. Why log loss, not squared error</h2>
+    <p>The true label is y. The model's probability for the correct answer is p. Choose which label the student actually has, then drag p. Squared error (blue) flattens out for a confident wrong answer, while log loss (red) climbs steeply.</p>
+    <div class="controls">
+      <button type="button" id="y1" aria-pressed="true">True label y = 1 (passed)</button>
+      <button type="button" id="y0" class="alt" aria-pressed="false">True label y = 0 (failed)</button>
+    </div>
+    <div class="stage"><svg id="s2svg" viewBox="0 0 640 300" role="img" aria-label="Squared error and log loss compared"></svg></div>
+    <div class="controls">
+      <label for="pS">probability p <output id="opS">0.20</output></label>
+      <input type="range" id="pS" min="0.01" max="0.99" step="0.01" value="0.2">
+    </div>
+    <div class="readout" id="out2" aria-live="polite"></div>
+    <div class="where"><b>Try it:</b> set y = 1 and p = 0.01. Squared error is about 0.98, log loss about 4.6. The model is confidently wrong, and log loss punishes it hard, so the gradient stays useful.</div>
+  </section>
+
+  <!-- SCENE 3: training -->
+  <section class="scene" aria-labelledby="t3">
+    <h2 id="t3">3. Training a classifier on eight students</h2>
+    <p>Each dot is a student: hours studied across, passed (1) or failed (0) up the side. The curve is σ(w × x + b). Press Train and watch the curve bend toward the data while the loss falls.</p>
+    <div class="stage two">
+      <svg id="s3svg" viewBox="0 0 420 300" role="img" aria-label="Sigmoid curve fitting eight students"></svg>
+      <svg id="s3loss" viewBox="0 0 420 300" role="img" aria-label="Loss falling over training"></svg>
+    </div>
+    <div class="controls">
+      <button type="button" id="trainBtn">Train</button>
+      <button type="button" id="resetBtn" class="alt">Reset</button>
+    </div>
+    <div class="readout" id="out3" aria-live="polite"></div>
+    <div class="where"><b>Check:</b> the loss starts at 0.6931 (the value for p = 0.5 everywhere) and should end near 0.31. Watching it fall is the evidence training worked.</div>
+  </section>
+
+  <!-- SCENE 4: gradient -->
+  <section class="scene" aria-labelledby="t4">
+    <h2 id="t4">4. The gradient has a familiar shape</h2>
+    <p>For each student, the error is r = p − y. Multiply it by the hours and average. The bars below show each student's contribution at the start, when every p is 0.5.</p>
+    <div class="key"><b>Logistic regression gradient</b>dJ/dw = (1/n) × Σ (p − y) × x<br>dJ/db = (1/n) × Σ (p − y)</div>
+    <div class="stage"><svg id="s4svg" viewBox="0 0 640 240" role="img" aria-label="Bars showing each student's gradient contribution"></svg></div>
+    <div class="controls">
+      <button type="button" id="gradNow" class="alt">Show the gradient at the current weights</button>
+    </div>
+    <div class="readout" id="out4" aria-live="polite"></div>
+    <div class="where"><b>Same form as Day 70:</b> compute the error, multiply by the input, average, and step against the gradient. Only the meaning of p has changed.</div>
+  </section>
+
+  <!-- SCENE 5: threshold -->
+  <section class="scene" aria-labelledby="t5">
+    <h2 id="t5">5. The decision boundary and the threshold dial</h2>
+    <p>The model turns probabilities into labels with a threshold. Drag the threshold. The dashed line is the boundary where σ equals the threshold, and the counts show what that choice costs.</p>
+    <div class="stage"><svg id="s5svg" viewBox="0 0 640 260" role="img" aria-label="Decision boundary on the student data"></svg></div>
+    <div class="controls">
+      <label for="tS">threshold <output id="otS">0.50</output></label>
+      <input type="range" id="tS" min="0.05" max="0.95" step="0.05" value="0.5">
+    </div>
+    <div class="readout" id="out5" aria-live="polite"></div>
+    <div class="where"><b>A choice, not a fact:</b> lowering the threshold catches more true passes but raises false alarms. Pick it from the cost of each mistake, then check it on held-out rows.</div>
+  </section>
+
+  <!-- SCENE 6: mistakes -->
+  <section class="scene" aria-labelledby="t6">
+    <h2 id="t6">6. Common mistakes</h2>
+    <div class="card-grid">
+      <div class="card"><b>Reading 0.87 as 87% accuracy</b>A probability is the model's belief for this row, not a 87% chance of being right. Calibration is a separate check.</div>
+      <div class="card"><b>Squared error with a sigmoid</b>The gradient flattens for confident wrong answers, and training stalls. Use log loss.</div>
+      <div class="card"><b>Forgetting the intercept</b>The boundary is x = −b / w, not −1 / w or −b alone. Plug it back in and you should get the threshold.</div>
+      <div class="card"><b>Accepting 0.5 by default</b>0.5 is a convention. For a rare event, accuracy at 0.5 can look high while every positive case is missed.</div>
+      <div class="card"><b>Judging by accuracy alone</b>On imbalanced labels, always predicting the majority class scores well. Look at the confusion counts, precision and recall (Day 61).</div>
+    </div>
+  </section>
+
+  <!-- SCENE 7: practice -->
+  <section class="scene" aria-labelledby="t7">
+    <h2 id="t7">7. Predict the output</h2>
+    <p>Work out each answer before you open it.</p>
+    <div id="practice"></div>
+  </section>
+
+  <!-- SCENE 8: checklist -->
+  <section class="scene" aria-labelledby="t8">
+    <h2 id="t8">8. Checklist</h2>
+    <div class="checklist" id="checklist"></div>
+    <div class="result" id="checkResult" aria-live="polite"></div>
+  </section>
+
+  <!-- SCENE 9: quiz -->
+  <section class="scene" aria-labelledby="t9">
+    <h2 id="t9">9. Quiz</h2>
+    <div id="quiz"></div>
+    <div class="score" id="score">Score: 0 / 8</div>
+  </section>
+
+  <div class="tie">
+    <b>Looking ahead.</b> Day 73 is K-Nearest Neighbors, a classifier with no fitted weights at all. It predicts from the labels of the closest training rows, which asks the same question in a different way: what does a new input look like compared with the rows we already labelled?
+  </div>
+
+</main>
+<footer>Day 72 of 210 · AI and ML Course · Logistic Regression, visual version</footer>
+
+<script>
+(function(){
+"use strict";
+
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const f = (v, d) => { const x = Math.abs(v) < 1e-9 ? 0 : v; return x.toFixed(d === undefined ? 2 : d); };
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Data from the lesson: eight students
+const XS = [1,2,3,4,5,6,7,8];
+const YS = [0,0,0,1,0,1,1,1];
+const sigmoid = z => 1 / (1 + Math.exp(-z));
+
+function se(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, opts){
+  opts = opts || {};
+  const t = se("text", {x:x, y:y, "font-size":opts.size || 13, "text-anchor":opts.anchor || "middle", fill:opts.fill || "#5b6b66"}, parent);
+  t.textContent = s;
+  return t;
+}
+function axes(svg, W, H, P){
+  se("line", {x1:P, y1:H-P, x2:W-P, y2:H-P, stroke:"#8a9592", "stroke-width":2}, svg);
+  se("line", {x1:P, y1:P, x2:P, y2:H-P, stroke:"#8a9592", "stroke-width":2}, svg);
+}
+
+/* ---------- Scene 1: sigmoid ---------- */
+function draw1(){
+  const svg = $("s1svg");
+  svg.innerHTML = "";
+  const W = 640, H = 300, P = 40;
+  const px = z => P + (z + 6) * (W - 2*P) / 12;
+  const py = p => H - P - p * (H - 2*P);
+  for (let z = -6; z <= 6; z += 2){
+    se("line", {x1:px(z), y1:P, x2:px(z), y2:H-P, stroke:"#dde7e0"}, svg);
+    txt(svg, px(z), H-P+16, String(z));
+  }
+  [0, 0.5, 1].forEach(p => {
+    se("line", {x1:P, y1:py(p), x2:W-P, y2:py(p), stroke: p === 0.5 ? "#e0a100" : "#dde7e0", "stroke-dasharray": p === 0.5 ? "6 4" : "none"}, svg);
+    txt(svg, P-8, py(p)+4, p.toFixed(1), {anchor:"end"});
+  });
+  axes(svg, W, H, P);
+  let d = "";
+  for (let z = -6; z <= 6.001; z += 0.1){
+    d += (d ? " L" : "M") + px(z).toFixed(1) + "," + py(sigmoid(z)).toFixed(1);
+  }
+  se("path", {d:d, fill:"none", stroke:"#2b5ea7", "stroke-width":3}, svg);
+
+  const z = +$("zS").value;
+  const p = sigmoid(z);
+  se("line", {x1:px(z), y1:H-P, x2:px(z), y2:py(p), stroke:"#8a9592", "stroke-dasharray":"4 4"}, svg);
+  se("circle", {cx:px(z), cy:py(p), r:9, fill:"#c8432f"}, svg);
+  txt(svg, px(z), py(p)-14, "σ = " + f(p, 3), {fill:"#c8432f", size:14});
+  $("ozS").textContent = z.toFixed(1);
+  $("out1").innerHTML =
+    "z = " + z.toFixed(1) + "    σ(z) = <span class='hi'>" + f(p, 3) + "</span><br>" +
+    "probability of class 1 = " + f(p, 3) + ", class 0 = " + f(1-p, 3) + "<br>" +
+    "check: σ(2) = " + f(sigmoid(2), 3) + ",  σ(−2) = " + f(sigmoid(-2), 3) + ",  σ(0) = " + f(sigmoid(0), 2);
+}
+$("zS").addEventListener("input", draw1);
+draw1();
+
+/* ---------- Scene 2: log loss vs squared error ---------- */
+let yChoice = 1;
+function setY(v){
+  yChoice = v;
+  $("y1").setAttribute("aria-pressed", v === 1);
+  $("y0").setAttribute("aria-pressed", v === 0);
+  $("y1").className = v === 1 ? "" : "alt";
+  $("y0").className = v === 0 ? "" : "alt";
+  draw2();
+}
+function draw2(){
+  const svg = $("s2svg");
+  svg.innerHTML = "";
+  const W = 640, H = 300, P = 40, LMAX = 5;
+  const px = p => P + p * (W - 2*P);
+  const py = L => H - P - Math.min(L, LMAX) * (H - 2*P) / LMAX;
+  for (let p = 0; p <= 1.0001; p += 0.2){
+    se("line", {x1:px(p), y1:P, x2:px(p), y2:H-P, stroke:"#dde7e0"}, svg);
+    txt(svg, px(p), H-P+16, p.toFixed(1));
+  }
+  for (let L = 0; L <= LMAX; L++){
+    se("line", {x1:P, y1:py(L), x2:W-P, y2:py(L), stroke:"#dde7e0"}, svg);
+    txt(svg, P-8, py(L)+4, String(L), {anchor:"end"});
+  }
+  axes(svg, W, H, P);
+  txt(svg, W/2, H-6, "probability p for the correct label");
+
+  const sq = p => yChoice === 1 ? Math.pow(1-p, 2) : Math.pow(p, 2);
+  const lg = p => yChoice === 1 ? -Math.log(p) : -Math.log(1-p);
+  let dS = "", dL = "";
+  for (let p = 0.01; p <= 0.9901; p += 0.01){
+    dS += (dS ? " L" : "M") + px(p).toFixed(1) + "," + py(sq(p)).toFixed(1);
+    dL += (dL ? " L" : "M") + px(p).toFixed(1) + "," + py(lg(p)).toFixed(1);
+  }
+  se("path", {d:dS, fill:"none", stroke:"#2b5ea7", "stroke-width":3}, svg);
+  se("path", {d:dL, fill:"none", stroke:"#c8432f", "stroke-width":3}, svg);
+  txt(svg, px(0.62), py(sq(0.62)) - 10, "squared error", {fill:"#2b5ea7", anchor:"start"});
+  txt(svg, px(0.12), py(Math.min(lg(0.12), LMAX)) - 10, "log loss", {fill:"#c8432f", anchor:"start"});
+
+  const p = +$("pS").value;
+  $("opS").textContent = p.toFixed(2);
+  se("circle", {cx:px(p), cy:py(sq(p)), r:7, fill:"#2b5ea7"}, svg);
+  se("circle", {cx:px(p), cy:py(lg(p)), r:7, fill:"#c8432f"}, svg);
+  $("out2").innerHTML =
+    "label y = " + yChoice + ",  p = " + p.toFixed(2) + "<br>" +
+    "squared error  = <span class='hi'>" + f(sq(p), 3) + "</span><br>" +
+    "log loss       = <span class='bad'>" + f(lg(p), 3) + "</span>";
+}
+$("y1").addEventListener("click", () => setY(1));
+$("y0").addEventListener("click", () => setY(0));
+$("pS").addEventListener("input", draw2);
+setY(1);
+
+/* ---------- Scene 3: training, run for real in the browser ---------- */
+let tw = 0, tb = 0, iter = 0, lossHist = [], trainRunning = false;
+const LR = 0.5;
+
+function lossAt(w, b){
+  let L = 0;
+  for (let i = 0; i < XS.length; i++){
+    const p = Math.min(Math.max(sigmoid(w*XS[i] + b), 1e-12), 1 - 1e-12);
+    L += -(YS[i]*Math.log(p) + (1 - YS[i])*Math.log(1 - p));
+  }
+  return L / XS.length;
+}
+function oneIter(){
+  const r = XS.map((x,i) => sigmoid(tw*x + tb) - YS[i]);
+  const gw = XS.reduce((s,x,i) => s + r[i]*x, 0) / XS.length;
+  const gb = r.reduce((s,v) => s + v, 0) / XS.length;
+  tw -= LR * gw;
+  tb -= LR * gb;
+  iter++;
+}
+function drawTrain(){
+  const svg = $("s3svg");
+  svg.innerHTML = "";
+  const W = 420, H = 300, P = 40;
+  const px = x => P + (x - 0) * (W - 2*P) / 9;
+  const py = p => H - P - p * (H - 2*P);
+  [0, 0.5, 1].forEach(p => {
+    se("line", {x1:P, y1:py(p), x2:W-P, y2:py(p), stroke:"#dde7e0"}, svg);
+    txt(svg, P-8, py(p)+4, p.toFixed(1), {anchor:"end"});
+  });
+  for (let x = 1; x <= 8; x++) txt(svg, px(x), H-P+16, String(x));
+  axes(svg, W, H, P);
+  txt(svg, W/2, H-6, "hours studied");
+  let d = "";
+  for (let x = 0; x <= 9.001; x += 0.1){
+    d += (d ? " L" : "M") + px(x).toFixed(1) + "," + py(sigmoid(tw*x + tb)).toFixed(1);
+  }
+  se("path", {d:d, fill:"none", stroke:"#2b5ea7", "stroke-width":3}, svg);
+  XS.forEach((x,i) => {
+    const pred = sigmoid(tw*x + tb);
+    se("circle", {cx:px(x), cy:py(YS[i]), r:7, fill: YS[i] ? "#1f7a57" : "#8a9592"}, svg);
+    se("circle", {cx:px(x), cy:py(pred), r:3.5, fill:"#2b5ea7"}, svg);
+  });
+
+  const lsvg = $("s3loss");
+  lsvg.innerHTML = "";
+  const LW = 420, LH = 300, LP = 40, LMAX_IT = 2000;
+  const lx = it => LP + it * (LW - 2*LP) / LMAX_IT;
+  const ly = L => LH - LP - L * (LH - 2*LP) / 0.7;
+  for (let L = 0; L <= 0.7; L += 0.1){
+    se("line", {x1:LP, y1:ly(L), x2:LW-LP, y2:ly(L), stroke:"#dde7e0"}, lsvg);
+    txt(lsvg, LP-8, ly(L)+4, L.toFixed(1), {anchor:"end"});
+  }
+  axes(lsvg, LW, LH, LP);
+  txt(lsvg, LW/2, LH-6, "training iterations (0 to 2000)");
+  txt(lsvg, LP, LP-12, "log loss", {anchor:"start"});
+  if (lossHist.length){
+    const pts = lossHist.map(h => lx(h.it) + "," + ly(h.L)).join(" ");
+    se("polyline", {points:pts, fill:"none", stroke:"#1f7a57", "stroke-width":3}, lsvg);
+    const last = lossHist[lossHist.length-1];
+    se("circle", {cx:lx(last.it), cy:ly(last.L), r:5, fill:"#1f7a57"}, lsvg);
+  }
+}
+function readout3(){
+  const p = XS.map(x => sigmoid(tw*x + tb));
+  const pred = p.map(v => v >= 0.5 ? 1 : 0);
+  const correct = pred.filter((v,i) => v === YS[i]).length;
+  const L = lossAt(tw, tb);
+  $("out3").innerHTML =
+    "iteration = " + iter + "     w = <span class='hi'>" + f(tw, 3) + "</span>     b = <span class='hi'>" + f(tb, 3) + "</span><br>" +
+    "log loss  = <span class='hi'>" + f(L, 4) + "</span>     accuracy at 0.5 = " + f(correct / XS.length, 2) + " (" + correct + " of 8 right)";
+}
+function trainTo(target, done){
+  if (trainRunning) return;
+  trainRunning = true;
+  $("trainBtn").disabled = true;
+  const perFrame = 20;
+  function frame(){
+    for (let k = 0; k < perFrame && iter < target; k++) oneIter();
+    if (lossHist[lossHist.length-1].it !== iter) lossHist.push({it:iter, L:lossAt(tw, tb)});
+    drawTrain(); readout3();
+    if (iter < target && !reduceMotion) requestAnimationFrame(frame);
+    else {
+      if (reduceMotion) { drawTrain(); readout3(); }
+      trainRunning = false;
+      $("trainBtn").disabled = iter >= 2000;
+      if (done) done();
+    }
+  }
+  frame();
+}
+$("trainBtn").addEventListener("click", () => {
+  const target = Math.min(2000, iter + 2000);
+  trainTo(target);
+});
+$("resetBtn").addEventListener("click", () => {
+  if (trainRunning) return;
+  tw = 0; tb = 0; iter = 0; lossHist = [{it:0, L:lossAt(0,0)}];
+  $("trainBtn").disabled = false;
+  drawTrain(); readout3();
+  drawGrad();
+});
+lossHist = [{it:0, L:lossAt(0,0)}];
+drawTrain(); readout3();
+
+/* ---------- Scene 4: gradient contributions ---------- */
+function drawGrad(){
+  const svg = $("s4svg");
+  svg.innerHTML = "";
+  const W = 640, H = 240, P = 40;
+  const r = XS.map((x,i) => sigmoid(tw*x + tb) - YS[i]);
+  const contrib = XS.map((x,i) => r[i] * x);
+  const maxAbs = Math.max(1, ...contrib.map(Math.abs));
+  const zeroY = H/2;
+  const sc = (H/2 - P) / maxAbs;
+  se("line", {x1:P, y1:zeroY, x2:W-P, y2:zeroY, stroke:"#8a9592", "stroke-width":2}, svg);
+  txt(svg, P-8, zeroY+4, "0", {anchor:"end"});
+  const bw = (W - 2*P) / XS.length;
+  XS.forEach((x,i) => {
+    const v = contrib[i];
+    const h = Math.abs(v) * sc;
+    const bx = P + i * bw + bw*0.2;
+    const by = v >= 0 ? zeroY - h : zeroY;
+    se("rect", {x:bx, y:by, width:bw*0.6, height:h, fill: v >= 0 ? "#2b5ea7" : "#c8432f", rx:3}, svg);
+    txt(svg, bx + bw*0.3, H-8, "x=" + x);
+    txt(svg, bx + bw*0.3, v >= 0 ? by - 6 : by + h + 14, v.toFixed(1), {fill:"#1e2a27", size:12});
+  });
+  const gw = contrib.reduce((s,v) => s+v, 0) / XS.length;
+  const gb = r.reduce((s,v) => s+v, 0) / XS.length;
+  $("out4").innerHTML =
+    "weights: w = " + f(tw, 3) + ", b = " + f(tb, 3) + "<br>" +
+    "(p − y) × x per student, bars above<br>" +
+    "dJ/dw = mean of bars = <span class='hi'>" + f(gw, 3) + "</span><br>" +
+    "dJ/db = mean of (p − y) = <span class='hi'>" + f(gb, 3) + "</span>" +
+    (iter === 0 ? "<br>At the start every p is 0.5, so the first gradient is −0.875 and 0.0." : "");
+}
+$("gradNow").addEventListener("click", drawGrad);
+drawGrad();
+
+/* ---------- Scene 5: threshold dial ---------- */
+const W_FIT = 1.282012331623739, B_FIT = -5.768950859492237;
+function drawThreshold(){
+  const t = +$("tS").value;
+  $("otS").textContent = t.toFixed(2);
+  const svg = $("s5svg");
+  svg.innerHTML = "";
+  const W = 640, H = 260, P = 40;
+  const px = x => P + (x - 0.5) * (W - 2*P) / 8.5;
+  const py = yv => H - P - yv * (H - 2*P);
+  const boundary = (Math.log(t / (1 - t)) - B_FIT) / W_FIT;
+  const xb = Math.max(0.5, Math.min(8.5, boundary));
+
+  se("rect", {x:P, y:P, width:px(xb)-P, height:H-2*P, fill:"rgba(138,149,146,0.12)"}, svg);
+  se("rect", {x:px(xb), y:P, width:W-P-px(xb), height:H-2*P, fill:"rgba(31,122,87,0.10)"}, svg);
+  [0, 1].forEach(yv => {
+    se("line", {x1:P, y1:py(yv), x2:W-P, y2:py(yv), stroke:"#dde7e0"}, svg);
+    txt(svg, P-8, py(yv)+4, String(yv), {anchor:"end"});
+  });
+  for (let x = 1; x <= 8; x++) txt(svg, px(x), H-P+16, String(x));
+  axes(svg, W, H, P);
+  txt(svg, W/2, H-6, "hours studied");
+  if (boundary >= 0.5 && boundary <= 8.5){
+    se("line", {x1:px(boundary), y1:P, x2:px(boundary), y2:H-P, stroke:"#e0a100", "stroke-width":3, "stroke-dasharray":"7 5"}, svg);
+    txt(svg, px(boundary), P-8, "boundary " + f(boundary, 2) + " h", {fill:"#7a5a00"});
+  }
+
+  let TP=0, FP=0, FN=0, TN=0;
+  XS.forEach((x,i) => {
+    const p = sigmoid(W_FIT*x + B_FIT);
+    const pred = p >= t ? 1 : 0;
+    const y = YS[i];
+    if (pred === 1 && y === 1) TP++;
+    else if (pred === 1 && y === 0) FP++;
+    else if (pred === 0 && y === 1) FN++;
+    else TN++;
+    const ok = pred === y;
+    se("circle", {cx:px(x), cy:py(y), r:9, fill: y ? "#1f7a57" : "#8a9592", stroke: ok ? "none" : "#c8432f", "stroke-width": ok ? 0 : 4}, svg);
+  });
+  $("out5").innerHTML =
+    "threshold = " + t.toFixed(2) + "   boundary = " + f(boundary, 2) + " hours<br>" +
+    "true passes caught (TP) = <span class='hi'>" + TP + "</span>   false alarms (FP) = <span class='bad'>" + FP + "</span><br>" +
+    "missed passes (FN) = <span class='bad'>" + FN + "</span>   correct fails (TN) = " + TN + "<br>" +
+    "accuracy = " + f((TP+TN)/8, 2) + "   (green = passed, grey = failed, red ring = wrong)";
+}
+$("tS").addEventListener("input", drawThreshold);
+drawThreshold();
+
+/* ---------- Scene 7: practice ---------- */
+const practiceData = [
+  { q: "import numpy as np\nprint(np.exp(0).item())", a: "1.0" },
+  { q: "print(round(1 / (1 + 1), 2))", a: "0.5" },
+  { q: "print(round(1 / (1 + 3), 2))", a: "0.25" },
+  { q: "print(round(1 - 0.8, 2))", a: "0.2" },
+  { q: "import numpy as np\nprint(np.array([0, 1, 1]).astype(float).tolist())", a: "[0.0, 1.0, 1.0]" },
+  { q: "print(0 * 2 + (1 - 0) * 1)", a: "1" },
+  { q: "print(max(0.0, min(1.0, 1.4)))", a: "1.0" },
+  { q: "import numpy as np\nprint(np.mean(np.array([0.5, 0.5]) - np.array([1.0, 0.0])).item())", a: "0.0" },
+  { q: "print(round(-(-5.77) / 1.28, 2))", a: "4.51" },
+  { q: "print(int(0.7 >= 0.5))", a: "1" },
+  { q: "print(int(0.3 >= 0.5))", a: "0" },
+  { q: "import numpy as np\nprint(np.sum(np.array([1, 0, 1]) == np.array([1, 1, 1])).item())", a: "2" }
+];
+const practiceEl = $("practice");
+practiceData.forEach((item, i) => {
+  const box = document.createElement("div");
+  box.className = "card";
+  box.style.marginBottom = "10px";
+  const lab = document.createElement("p");
+  lab.innerHTML = "<b>" + (i+1) + ".</b>";
+  const pre = document.createElement("pre");
+  pre.className = "code";
+  pre.textContent = item.q;
+  const det = document.createElement("details");
+  const sm = document.createElement("summary");
+  sm.textContent = "Reveal output";
+  const body = document.createElement("div");
+  body.className = "details-body";
+  body.textContent = item.a;
+  det.appendChild(sm); det.appendChild(body);
+  box.appendChild(lab); box.appendChild(pre); box.appendChild(det);
+  practiceEl.appendChild(box);
+});
+
+/* ---------- Scene 8: checklist ---------- */
+const items = [
+  "I can turn a linear score into a probability with the sigmoid",
+  "I can explain why log loss suits classification better than squared error",
+  "I can write the logistic gradient and see that it matches the linear form",
+  "I can train a classifier by gradient descent and check that the loss fell",
+  "I can compute a decision boundary and explain how the threshold changes it"
+];
+const checkEl = $("checklist");
+const resultEl = $("checkResult");
+const boxes = [];
+function checkUpdate(){
+  const done = boxes.filter(b => b.checked).length;
+  resultEl.textContent = done === boxes.length
+    ? "All " + boxes.length + " items ticked. You are ready for Day 73."
+    : done + " of " + boxes.length + " ticked. Revisit the open items with a fresh example before Day 73.";
+}
+items.forEach(text => {
+  const lab = document.createElement("label");
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.addEventListener("change", checkUpdate);
+  boxes.push(cb);
+  lab.appendChild(cb);
+  lab.appendChild(document.createTextNode(text));
+  checkEl.appendChild(lab);
+});
+checkUpdate();
+
+/* ---------- Scene 9: quiz ---------- */
+const quizData = [
+  { q: "What does the sigmoid function do?",
+    opts: ["Adds a column of ones", "Maps any real score into the range 0 to 1", "Sorts the rows", "Computes the mean"],
+    correct: 1,
+    explain: "The sigmoid squeezes any real-valued score into an interval from 0 to 1, so it can be read as a probability." },
+  { q: "What probability does a score of 0 give?",
+    opts: ["It is undefined", "1", "0.5", "0"], correct: 2,
+    explain: "σ(0) = 1 / (1 + e⁰) = 1 / 2 = 0.5." },
+  { q: "Why use log loss instead of squared error for logistic regression?",
+    opts: ["It keeps the gradient useful for confident wrong predictions", "It is always smaller", "It removes the intercept", "It makes the sigmoid linear"],
+    correct: 0,
+    explain: "With squared error and a sigmoid, the gradient flattens when the model is confidently wrong, so training stalls." },
+  { q: "What is the logistic regression gradient for w?",
+    opts: ["(1/n) × sum of (p − y) × x", "(1/n) × sum of x", "sum of y", "(1/n) × sum of log(p)"],
+    correct: 0,
+    explain: "It has the same form as the linear gradient, with the predicted probability p in place of the straight-line value." },
+  { q: "Why is the 4-hour pass and 5-hour fail hard to fit with one line?",
+    opts: ["Their labels are both 1", "They have the same hours", "The sigmoid is missing", "The classes overlap, so no line separates them perfectly"],
+    correct: 3,
+    explain: "A 4-hour student passed and a 5-hour student failed, so the classes overlap and any line must trade off errors." },
+  { q: "With w = 1.28 and b = −5.77, where is the decision boundary at threshold 0.5?",
+    opts: ["0.5 hours", "1.28 hours", "4.5 hours", "5.77 hours"], correct: 2,
+    explain: "At threshold 0.5 the score is 0, so x = −b / w = 5.77 / 1.28 ≈ 4.5." },
+  { q: "Lowering the threshold from 0.5 to 0.3 does what?",
+    opts: ["Catches more positives, with more false alarms", "Catches fewer positives", "Changes the weights", "Removes the intercept"],
+    correct: 0,
+    explain: "A lower threshold labels more rows as positive, which finds more true positives and also more false positives." },
+  { q: "Why should the threshold be checked on held-out rows?",
+    opts: ["Training rows never have labels", "Held-out rows are always larger", "Thresholds only apply to test data", "Choosing it on training rows can overfit the choice to that sample"],
+    correct: 3,
+    explain: "Like any choice made from data, the threshold should be validated on rows that did not influence it." }
+];
+const quizEl = $("quiz");
+const scoreEl = $("score");
+let answered = 0, correctCount = 0;
+quizData.forEach((item, i) => {
+  const box = document.createElement("div");
+  box.className = "quiz-q";
+  const q = document.createElement("p");
+  q.className = "question";
+  q.textContent = (i+1) + ". " + item.q;
+  box.appendChild(q);
+  const buttons = [];
+  item.opts.forEach((opt, j) => {
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.type = "button";
+    btn.textContent = opt;
+    btn.addEventListener("click", () => {
+      if (box.dataset.done) return;
+      box.dataset.done = "1";
+      buttons.forEach(b => b.disabled = true);
+      answered++;
+      if (j === item.correct){
+        btn.classList.add("correct"); correctCount++;
+      } else {
+        btn.classList.add("wrong");
+        buttons[item.correct].classList.add("correct");
+      }
+      const fb = document.createElement("div");
+      fb.className = "feedback";
+      fb.textContent = item.explain;
+      box.appendChild(fb);
+      scoreEl.textContent = "Score: " + correctCount + " / " + quizData.length +
+        (answered === quizData.length ? " — finished. Review any red answers before Day 73." : "");
+    });
+    buttons.push(btn);
+    box.appendChild(btn);
+  });
+  quizEl.appendChild(box);
+});
+
+})();
+</script>
+</body>
+</html>
