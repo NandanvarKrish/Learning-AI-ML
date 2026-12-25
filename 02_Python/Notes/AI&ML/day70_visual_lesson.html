@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 70 — Regression math, seen and moved</title>
+<style>
+:root{
+  --paper:#f3f6f2;
+  --grid:#dde7e0;
+  --card:#ffffff;
+  --edge:#cfdcd3;
+  --ink:#1e2a27;
+  --soft:#5b6b66;
+  --green:#1f7a57;
+  --red:#c8432f;
+  --gold:#e0a100;
+  --blue:#2b5ea7;
+  --slate:#8a9592;
+  --serif:"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans:"Trebuchet MS", "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono:"Consolas", "Courier New", monospace;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; color:var(--ink); font-family:var(--sans); line-height:1.6; background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:28px 28px;
+}
+main{max-width:860px; margin:0 auto; padding:48px 22px 80px}
+h1{font-family:var(--serif); font-size:40px; line-height:1.15; margin:0 0 10px; font-weight:normal}
+h2{font-family:var(--serif); font-size:26px; font-weight:normal; margin:0 0 8px}
+p{margin:0 0 12px; max-width:64ch}
+.lede{font-size:18px; color:var(--soft)}
+.meta{font-size:14px; color:var(--soft)}
+.goals{
+  margin-top:20px; padding:16px 20px; background:var(--card); border:1px solid var(--edge);
+  border-radius:10px; font-size:15px;
+}
+.goals ul{margin:8px 0 0 18px; padding:0}
+.goals li{margin:4px 0}
+.scene{
+  background:var(--card); border:1px solid var(--edge); border-radius:10px;
+  padding:26px 26px 22px; margin:30px 0; box-shadow:0 1px 0 var(--edge);
+}
+.stage{display:flex; flex-wrap:wrap; gap:18px; justify-content:center; align-items:flex-start}
+.stage svg{width:100%; max-width:640px; height:auto; overflow:visible}
+.stage.two svg{width:auto; flex:1 1 300px; max-width:420px}
+svg text{font-family:var(--sans); fill:var(--ink)}
+.controls{display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin:16px 0 6px}
+.controls label{font-size:15px}
+.controls output{font-family:var(--mono); font-weight:bold; min-width:3.5em; display:inline-block}
+input[type=range]{width:min(260px,70vw); accent-color:var(--gold)}
+button{
+  font:inherit; font-weight:bold; cursor:pointer; color:#fff; background:var(--blue);
+  border:none; border-radius:6px; padding:9px 16px;
+}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5; cursor:default}
+button.alt{background:transparent; color:var(--ink); border:2px solid var(--ink)}
+button:focus-visible, input:focus-visible, summary:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
+.readout{
+  font-family:var(--mono); font-size:14px; background:#f4f7f5; border:1px solid var(--edge);
+  border-radius:8px; padding:12px 14px; margin-top:12px; line-height:1.8; overflow-wrap:anywhere;
+}
+.ok{color:var(--green); font-weight:bold}
+.bad{color:var(--red); font-weight:bold}
+.hi{color:var(--blue); font-weight:bold}
+.where{
+  margin-top:14px; padding:10px 14px; border-left:3px solid var(--gold);
+  background:#fbf6e6; font-size:15px; border-radius:0 6px 6px 0;
+}
+.bars{display:grid; gap:10px; margin:12px 0}
+.bar{display:grid; grid-template-columns:150px 1fr 90px; gap:10px; align-items:center; font-size:15px}
+.track{background:#edf2ee; border-radius:4px; height:22px; overflow:hidden}
+.fill{height:100%; width:0; background:var(--green); transition:width .6s ease}
+.fill.blue{background:var(--blue)}
+.fill.red{background:var(--red)}
+.mat{
+  font-family:var(--mono); background:#f4f7f5; border:1px solid var(--edge); border-radius:8px;
+  padding:10px 14px; display:inline-block; white-space:pre; margin:6px 0; font-size:15px;
+}
+.steps{display:grid; gap:12px; margin:14px 0}
+.reveal{animation:reveal .45s ease both; border-left:3px solid var(--blue); padding:6px 0 6px 14px}
+.reveal.final{border-left-color:var(--green); background:#eef7f2}
+@keyframes reveal{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.card-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:14px; margin-top:12px}
+.card{border:1px solid var(--edge); border-radius:8px; padding:14px 16px; background:#fbfcfb}
+.card b{display:block; margin-bottom:4px}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--mono); font-size:14px;
+  padding:14px 16px; border-radius:8px; overflow-x:auto; margin:10px 0; line-height:1.55;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--mono); font-size:14px;
+  padding:10px 14px; border-radius:8px; margin:6px 0 12px; overflow-x:auto;
+}
+details{background:#fbfcfb; border:1px solid var(--edge); border-radius:8px; margin:10px 0}
+summary{cursor:pointer; padding:12px 16px; font-weight:bold; list-style:none; display:flex; justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+"; color:var(--blue); font-size:20px}
+details[open] summary::after{content:"–"}
+.details-body{padding:0 16px 14px; color:var(--soft); white-space:pre-line}
+.checklist{margin-top:10px}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px}
+.checklist input{transform:scale(1.2); margin-right:10px}
+.result{margin-top:12px; padding:12px 16px; border-radius:8px; background:#eef4ff; font-size:15px}
+.quiz-q{background:#fbfcfb; border:1px solid var(--edge); border-radius:8px; padding:16px; margin:12px 0}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--edge); border-radius:6px; background:#ffffff;
+  cursor:pointer; font:inherit; font-size:15px; color:var(--ink);
+}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt:disabled{cursor:default}
+.opt.correct{background:#e4f2ea; border-color:var(--green); color:var(--green); font-weight:bold}
+.opt.wrong{background:#fbe7e1; border-color:var(--red); color:var(--red)}
+.feedback{margin-top:10px; font-size:14px; color:var(--soft)}
+.score{font-family:var(--mono); font-size:15px; margin-top:10px}
+.tie{
+  margin-top:30px; padding:16px 20px; border-left:4px solid var(--gold);
+  background:#fbf6e6; border-radius:0 8px 8px 0;
+}
+footer{max-width:860px; margin:40px auto 0; padding:20px 22px 0; border-top:1px solid var(--edge); color:var(--soft); font-size:13px}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important; animation:none !important}
+}
+@media (max-width:560px){
+  h1{font-size:30px} h2{font-size:22px}
+  .scene{padding:20px 16px}
+  .bar{grid-template-columns:100px 1fr 70px}
+}
+</style>
+</head>
+<body>
+<main>
+
+  <h1>Regression math, seen and moved</h1>
+  <p class="lede">Today uses one tiny dataset throughout: x = [1, 2, 3, 4] and y = [2, 4, 5, 8]. Every formula is something you can move, watch change, and check by hand.</p>
+  <p class="meta">Day 70 of 210 · Phase 3: Machine Learning · about 2 hours · consolidates Days 65 to 69</p>
+
+  <div class="goals">
+    <b>By the end of today you should be able to:</b>
+    <ul>
+      <li>Compute a least-squares slope and intercept from the sums, and check the answer with residuals</li>
+      <li>Work out the MSE cost and its gradients by hand for a given line</li>
+      <li>Take one gradient-descent step and check that the cost went down</li>
+      <li>Solve the normal equations for a two-weight model</li>
+      <li>Apply the ridge slope formula and say what the answer means</li>
+    </ul>
+  </div>
+
+  <!-- SCENE 1 -->
+  <section class="scene" aria-labelledby="t1">
+    <h2 id="t1">1. Fit a line and read the residuals</h2>
+    <p>Move the slope <i>w</i> and intercept <i>b</i>. Each red dashed line is a residual: the gap between a true point and the line. The line is the least-squares line only when the residuals balance out in both directions.</p>
+    <div class="stage"><svg id="s1svg" viewBox="0 0 640 320" role="img" aria-label="Four points with a movable line and residual lines"></svg></div>
+    <div class="controls">
+      <label for="sw1">Slope w <output id="ow1">0.00</output></label>
+      <input type="range" id="sw1" min="-0.5" max="3" step="0.05" value="0">
+      <label for="sb1">Intercept b <output id="ob1">0.00</output></label>
+      <input type="range" id="sb1" min="-2" max="4" step="0.05" value="0">
+      <button type="button" id="btnLS">Animate to the least-squares line</button>
+    </div>
+    <div class="readout" id="out1" aria-live="polite"></div>
+    <div class="where"><b>Check by hand:</b> the least-squares line is y-hat = 1.9x. Its residuals are 0.1, 0.2, −0.7 and 0.4. They sum to 0, and the x-weighted sum is 0 too.</div>
+  </section>
+
+  <!-- SCENE 2 -->
+  <section class="scene" aria-labelledby="t2">
+    <h2 id="t2">2. Gradient descent: walking downhill</h2>
+    <p>Start from the empty line (w = 0, b = 0). Each gradient step moves the line a little against the gradient, and the cost should fall. The right chart tracks the cost after each step.</p>
+    <div class="stage two">
+      <svg id="s2svg" viewBox="0 0 420 300" role="img" aria-label="Line moving toward the data after each step"></svg>
+      <svg id="costsvg" viewBox="0 0 420 300" role="img" aria-label="Cost falling over steps"></svg>
+    </div>
+    <div class="controls">
+      <label for="lr">Learning rate <output id="olr">0.01</output></label>
+      <input type="range" id="lr" min="0.01" max="0.1" step="0.01" value="0.01">
+      <button type="button" id="btnStep">One step</button>
+      <button type="button" id="btnRun" class="alt">Run 10 steps</button>
+      <button type="button" id="btnReset" class="alt">Reset</button>
+    </div>
+    <div class="readout" id="out2" aria-live="polite"></div>
+    <div class="where"><b>Check the first step:</b> with learning rate 0.01, one step from (0, 0) gives w = 0.285 and b = 0.095. The MSE falls from 27.25 to 18.98. Many steps are needed to reach 1.9x.</div>
+  </section>
+
+  <!-- SCENE 3 -->
+  <section class="scene" aria-labelledby="t3">
+    <h2 id="t3">3. The normal equations, one step at a time</h2>
+    <p>Matrix form solves both weights in one go. Put a column of ones next to x, then build XᵀX and Xᵀy. Press the button to reveal each stage.</p>
+    <div class="controls">
+      <button type="button" id="neNext">Next step</button>
+      <button type="button" id="neReset" class="alt">Start over</button>
+    </div>
+    <div class="steps" id="neBox" aria-live="polite"></div>
+    <div class="where"><b>Connection:</b> the closed-form slope from Scene 1 and the matrix answer are the same number. Two methods, one line.</div>
+  </section>
+
+  <!-- SCENE 4 -->
+  <section class="scene" aria-labelledby="t4">
+    <h2 id="t4">4. Ridge: pull the slope toward zero</h2>
+    <p>Ridge adds a penalty λ to the denominator, so the slope shrinks. Drag λ and watch the slope and the line flatten.</p>
+    <div class="stage"><svg id="s4svg" viewBox="0 0 640 300" role="img" aria-label="Line flattening as lambda grows"></svg></div>
+    <div class="controls">
+      <label for="lam">λ <output id="olam">0</output></label>
+      <input type="range" id="lam" min="0" max="20" step="0.5" value="0">
+    </div>
+    <div class="bars">
+      <div class="bar"><span>Slope w</span><div class="track"><div class="fill blue" id="fw4"></div></div><span id="vw4"></span></div>
+    </div>
+    <div class="readout" id="out4" aria-live="polite"></div>
+    <div class="where"><b>What the number means:</b> a bigger λ trusts the data less and keeps the weight small. That protects against overfitting when data is noisy.</div>
+  </section>
+
+  <!-- SCENE 5 -->
+  <section class="scene" aria-labelledby="t5">
+    <h2 id="t5">5. Good line versus bad line, and a forecast</h2>
+    <p>Compare the MSE of a candidate line (y-hat = x + 1) with the least-squares line (1.9x). Then slide the number of visits to see the forecast.</p>
+    <div class="bars">
+      <div class="bar"><span>Candidate x + 1</span><div class="track"><div class="fill red" id="fc5"></div></div><span id="vc5"></span></div>
+      <div class="bar"><span>Least squares 1.9x</span><div class="track"><div class="fill" id="fl5"></div></div><span id="vl5"></span></div>
+    </div>
+    <div class="readout" id="out5a" aria-live="polite"></div>
+    <div class="controls">
+      <label for="vis">Visits <output id="ovis">5</output></label>
+      <input type="range" id="vis" min="0" max="8" step="1" value="5">
+    </div>
+    <div class="readout" id="out5b" aria-live="polite"></div>
+    <div class="where"><b>Caution:</b> the four training rows cover visits 1 to 4. A forecast outside that range is a guess, however tidy the number looks.</div>
+  </section>
+
+  <!-- SCENE 6 -->
+  <section class="scene" aria-labelledby="t6">
+    <h2 id="t6">6. Common mistakes</h2>
+    <div class="card-grid">
+      <div class="card"><b>Mixing up the sums</b>Sxy uses deviations from the means, not raw values. Raw x times raw y gives 57, not 9.5.</div>
+      <div class="card"><b>Forgetting the 2/n factor</b>The gradient carries a 2 from the square and 1/n from the mean. Dropping either changes the step size.</div>
+      <div class="card"><b>Stepping uphill</b>The gradient points uphill, so the update subtracts it. Adding it makes the cost grow.</div>
+      <div class="card"><b>Trusting a zero residual sum</b>A zero sum shows the intercept is right, not that the slope is. Check the x-weighted sum too.</div>
+      <div class="card"><b>Rounding in the middle</b>Round only the final answer. Rounding 1.5833 early can shift the next digit.</div>
+    </div>
+  </section>
+
+  <!-- SCENE 7 -->
+  <section class="scene" aria-labelledby="t7">
+    <h2 id="t7">7. Predict the output</h2>
+    <p>Work out each answer before you open it.</p>
+    <div id="practice"></div>
+  </section>
+
+  <!-- SCENE 8 -->
+  <section class="scene" aria-labelledby="t8">
+    <h2 id="t8">8. Checklist</h2>
+    <div class="checklist" id="checklist"></div>
+    <div class="result" id="checkResult" aria-live="polite"></div>
+  </section>
+
+  <!-- SCENE 9 -->
+  <section class="scene" aria-labelledby="t9">
+    <h2 id="t9">9. Quiz</h2>
+    <div id="quiz"></div>
+    <div class="score" id="score">Score: 0 / 8</div>
+  </section>
+
+  <div class="tie">
+    <b>Looking ahead.</b> Day 71 is Your First Complete Model: split the data, scale the features, fit a regression, and evaluate it on held-out rows. Every formula you checked today sits inside that pipeline.
+  </div>
+
+</main>
+<footer>Day 70 of 210 · AI and ML Course · Regression Math, visual version</footer>
+
+<script>
+(function(){
+"use strict";
+
+const NS = "http://www.w3.org/2000/svg";
+const X = [1,2,3,4], Y = [2,4,5,8], N = 4;
+const $ = id => document.getElementById(id);
+const sum = a => a.reduce((s,v)=>s+v,0);
+const f = (v,d) => { const x = Math.abs(v) < 1e-9 ? 0 : v; return x.toFixed(d === undefined ? 2 : d); };
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function se(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function label(parent, x, y, s, opts){
+  opts = opts || {};
+  const t = se("text", {x:x, y:y, "font-size":opts.size || 13, "text-anchor":opts.anchor || "middle", fill:opts.fill || "#5b6b66"}, parent);
+  t.textContent = s;
+  return t;
+}
+
+// Animate numbers from a to b over ms, calling frame(values) each step.
+function tween(a, b, ms, frame, done){
+  if (reduceMotion || !ms){ frame(b); if (done) done(); return; }
+  const t0 = performance.now();
+  function step(now){
+    const p = Math.min(1, (now - t0) / ms);
+    const e = p < 0.5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2) / 2;
+    frame(a.map((v,i) => v + (b[i] - v) * e));
+    if (p < 1) requestAnimationFrame(step);
+    else if (done) done();
+  }
+  requestAnimationFrame(step);
+}
+
+// Shared scatter-with-line drawing, used by several scenes.
+function scatter(svg, o){
+  svg.innerHTML = "";
+  const W = o.W, H = o.H, P = 40;
+  const px = x => P + x * (W - 2*P) / o.xMax;
+  const py = y => H - P - y * (H - 2*P) / o.yMax;
+  const defs = se("defs", {}, svg);
+  const cp = se("clipPath", {id:o.id}, defs);
+  se("rect", {x:P, y:P, width:W-2*P, height:H-2*P}, cp);
+
+  for (let x = 0; x <= o.xMax; x++){
+    se("line", {x1:px(x), y1:P, x2:px(x), y2:H-P, stroke:"#dde7e0"}, svg);
+    label(svg, px(x), H-P+16, String(x));
+  }
+  for (let y = 0; y <= o.yMax; y += 1){
+    se("line", {x1:P, y1:py(y), x2:W-P, y2:py(y), stroke:"#dde7e0"}, svg);
+    label(svg, P-8, py(y)+4, String(y), {anchor:"end"});
+  }
+  se("line", {x1:P, y1:H-P, x2:W-P, y2:H-P, stroke:"#8a9592", "stroke-width":2}, svg);
+  se("line", {x1:P, y1:P, x2:P, y2:H-P, stroke:"#8a9592", "stroke-width":2}, svg);
+
+  const g = se("g", {"clip-path":"url(#" + o.id + ")"}, svg);
+  se("line", {x1:px(0), y1:py(o.b), x2:px(o.xMax), y2:py(o.w*o.xMax + o.b), stroke:"#2b5ea7", "stroke-width":3}, g);
+
+  if (o.res){
+    X.forEach((x,i) => {
+      const pred = o.w*x + o.b;
+      se("line", {x1:px(x), y1:py(Y[i]), x2:px(x), y2:py(pred), stroke:"#c8432f", "stroke-width":2.5, "stroke-dasharray":"5 4"}, svg);
+    });
+  }
+  X.forEach((x,i) => {
+    se("circle", {cx:px(x), cy:py(Y[i]), r:o.r || 6, fill:"#1e2a27"}, svg);
+  });
+  if (o.axisNames){
+    label(svg, W/2, H-6, "x");
+    label(svg, 14, P-12, "y", {anchor:"start"});
+  }
+}
+
+function resid(w, b){ return X.map((x,i) => Y[i] - (w*x + b)); }
+function cost(w, b){ return sum(resid(w,b).map(r => r*r)) / N; }
+function grads(w, b){
+  const r = resid(w,b);
+  return {
+    dw: -(2/N) * sum(X.map((x,i) => x * r[i])),
+    db: -(2/N) * sum(r)
+  };
+}
+
+/* ---------- Scene 1 ---------- */
+let w1 = 0, b1 = 0;
+const sw1 = $("sw1"), sb1 = $("sb1");
+
+function draw1(){
+  scatter($("s1svg"), {W:640, H:320, xMax:5, yMax:9, w:w1, b:b1, res:true, id:"clip1", axisNames:true});
+  $("ow1").textContent = f(w1);
+  $("ob1").textContent = f(b1);
+  const r = resid(w1, b1);
+  const sr = sum(r), sxr = sum(X.map((x,i) => x*r[i]));
+  const mse = cost(w1, b1);
+  const isLS = Math.abs(sr) < 0.005 && Math.abs(sxr) < 0.005;
+  $("out1").innerHTML =
+    "residuals   = [" + r.map(v => f(v)).join(", ") + "]<br>" +
+    "sum         = " + f(sr) + "   x-weighted sum = " + f(sxr) + "<br>" +
+    "MSE         = <span class='hi'>" + f(mse, 3) + "</span><br>" +
+    (isLS ? "<span class='ok'>Both gradients are zero: this is the least-squares line.</span>"
+          : "<span class='bad'>Not the least-squares line yet. Adjust the sliders or press the button.</span>");
+}
+sw1.addEventListener("input", () => { w1 = +sw1.value; draw1(); });
+sb1.addEventListener("input", () => { b1 = +sb1.value; draw1(); });
+$("btnLS").addEventListener("click", () => {
+  const btn = $("btnLS"); btn.disabled = true;
+  tween([w1, b1], [1.9, 0], 900, v => {
+    w1 = v[0]; b1 = v[1];
+    sw1.value = w1; sb1.value = b1;
+    draw1();
+  }, () => { btn.disabled = false; });
+});
+draw1();
+
+/* ---------- Scene 2 ---------- */
+let w2 = 0, b2 = 0, steps2 = 0, hist2 = [cost(0,0)], busy2 = false;
+const lr = $("lr");
+
+function draw2(){
+  scatter($("s2svg"), {W:420, H:300, xMax:5, yMax:9, w:w2, b:b2, res:false, id:"clip2", r:5});
+  label($("s2svg"), 210, 14, "line after " + steps2 + " steps", {size:13, fill:"#1e2a27"});
+  drawCost();
+}
+function drawCost(){
+  const svg = $("costsvg");
+  svg.innerHTML = "";
+  const W = 420, H = 300, P = 40;
+  const maxStep = Math.max(10, steps2);
+  const px = s => P + s * (W - 2*P) / maxStep;
+  const py = c => H - P - c * (H - 2*P) / 30;
+  for (let c = 0; c <= 30; c += 5){
+    se("line", {x1:P, y1:py(c), x2:W-P, y2:py(c), stroke:"#dde7e0"}, svg);
+    label(svg, P-8, py(c)+4, String(c), {anchor:"end"});
+  }
+  se("line", {x1:P, y1:H-P, x2:W-P, y2:H-P, stroke:"#8a9592", "stroke-width":2}, svg);
+  se("line", {x1:P, y1:P, x2:P, y2:H-P, stroke:"#8a9592", "stroke-width":2}, svg);
+  label(svg, W/2, H-6, "steps");
+  label(svg, P, P-12, "MSE", {anchor:"start"});
+  const pts = hist2.map((c,s) => px(s) + "," + py(c)).join(" ");
+  se("polyline", {points:pts, fill:"none", stroke:"#1f7a57", "stroke-width":3}, svg);
+  hist2.forEach((c,s) => se("circle", {cx:px(s), cy:py(c), r:4, fill:"#1f7a57"}, svg));
+  label(svg, px(hist2.length-1) + 4, py(hist2[hist2.length-1]) - 8, f(hist2[hist2.length-1]), {anchor:"start", fill:"#1f7a57", size:13});
+}
+function readout2(){
+  const g = grads(w2, b2);
+  const c = cost(w2, b2);
+  let trend = "";
+  if (hist2.length > 1){
+    const prev = hist2[hist2.length-2];
+    trend = c < prev
+      ? "<span class='ok'>cost fell</span>"
+      : "<span class='bad'>cost rose: try a smaller learning rate</span>";
+  }
+  $("out2").innerHTML =
+    "step        = " + steps2 + "<br>" +
+    "w = " + f(w2, 3) + "    b = " + f(b2, 3) + "<br>" +
+    "MSE         = <span class='hi'>" + f(c, 2) + "</span>   " + trend + "<br>" +
+    "dJ/dw = " + f(g.dw, 2) + "   dJ/db = " + f(g.db, 2);
+}
+function stepOnce(done){
+  if (busy2) return;
+  busy2 = true;
+  const g = grads(w2, b2);
+  const rate = +lr.value;
+  const nw = w2 - rate*g.dw, nb = b2 - rate*g.db;
+  tween([w2, b2], [nw, nb], 500, v => {
+    w2 = v[0]; b2 = v[1];
+    draw2();
+  }, () => {
+    steps2++;
+    hist2.push(cost(w2, b2));
+    busy2 = false;
+    draw2(); readout2();
+    if (done) done();
+  });
+}
+function runSteps(n){
+  if (n <= 0) return;
+  stepOnce(() => runSteps(n-1));
+}
+lr.addEventListener("input", () => { $("olr").textContent = (+lr.value).toFixed(2); });
+$("btnStep").addEventListener("click", () => stepOnce());
+$("btnRun").addEventListener("click", () => runSteps(10));
+$("btnReset").addEventListener("click", () => {
+  if (busy2) return;
+  w2 = 0; b2 = 0; steps2 = 0; hist2 = [cost(0,0)];
+  draw2(); readout2();
+});
+$("olr").textContent = (+lr.value).toFixed(2);
+draw2(); readout2();
+
+/* ---------- Scene 3: normal equations ---------- */
+const neSteps = [
+  {html: "<b>Build X.</b> A column of ones for the intercept, then the x values. The model is w·x + b.",
+   mat: "X = [1  1]\n    [1  2]\n    [1  3]\n    [1  4]"},
+  {html: "<b>Build XᵀX.</b> n = 4, the sum of x is 10, and the sum of x² is 30.",
+   mat: "XᵀX = [ 4   10]\n      [10   30]"},
+  {html: "<b>Build Xᵀy.</b> The sum of y is 19, and the sum of x·y is 2 + 8 + 15 + 32 = 57.",
+   mat: "Xᵀy = [19]\n      [57]"},
+  {html: "<b>Find the determinant.</b> 4 × 30 − 10 × 10 = 20. The inverse is (1/20) × [[30, −10], [−10, 4]].",
+   mat: "det = 20\nA⁻¹ = (1/20) [ 30  −10]\n             [−10    4]"},
+  {html: "<b>Solve.</b> Intercept b = (30 × 19 − 10 × 57) / 20 = 0. Slope w = (−10 × 19 + 4 × 57) / 20 = 38 / 20 = 1.9. This matches Scene 1.",
+   mat: "[b]   [ 0.0]\n[w] = [ 1.9]", final:true}
+];
+let neIdx = 0;
+function neDraw(){
+  const box = $("neBox");
+  box.innerHTML = "";
+  for (let i = 0; i < neIdx; i++){
+    const s = neSteps[i];
+    const d = document.createElement("div");
+    d.className = "reveal" + (s.final ? " final" : "");
+    d.innerHTML = s.html + "<br><span class='mat'></span>";
+    d.querySelector(".mat").textContent = s.mat;
+    box.appendChild(d);
+  }
+  $("neNext").disabled = neIdx >= neSteps.length;
+}
+$("neNext").addEventListener("click", () => { if (neIdx < neSteps.length){ neIdx++; neDraw(); } });
+$("neReset").addEventListener("click", () => { neIdx = 0; neDraw(); });
+neDraw();
+
+/* ---------- Scene 4: ridge ---------- */
+const lam = $("lam");
+function draw4(){
+  const L = +lam.value;
+  const w = 9.5 / (5 + L);
+  $("olam").textContent = L.toFixed(1);
+  scatter($("s4svg"), {W:640, H:300, xMax:5, yMax:9, w:w, b:0, res:false, id:"clip4", axisNames:true});
+  $("fw4").style.width = Math.max(0, Math.min(100, (w/1.9)*100)) + "%";
+  $("vw4").textContent = f(w, 3);
+  $("out4").innerHTML =
+    "w = Sxy / (Sxx + λ) = 9.5 / (5.0 + " + L.toFixed(1) + ") = <span class='hi'>" + f(w, 3) + "</span><br>" +
+    (L === 0 ? "λ = 0 gives back the least-squares slope, 1.9." :
+     "The slope is " + f(w/1.9*100, 0) + "% of the unpenalised slope.");
+}
+lam.addEventListener("input", draw4);
+draw4();
+
+/* ---------- Scene 5: good line vs bad line, forecast ---------- */
+const candMSE = cost(1, 1);    // y-hat = x + 1
+const fitMSE  = cost(1.9, 0);  // y-hat = 1.9x
+function draw5(){
+  const maxM = candMSE;
+  $("fc5").style.width = "100%";
+  $("vc5").textContent = "MSE " + f(candMSE, 2);
+  $("fl5").style.width = Math.max(1, (fitMSE/maxM)*100) + "%";
+  $("vl5").textContent = "MSE " + f(fitMSE, 3);
+  $("out5a").innerHTML =
+    "Candidate residuals: 0, 1, 1, 3. Squares: 0, 1, 1, 9. Sum 11, divided by 4 gives <span class='bad'>" + f(candMSE, 2) + "</span>.<br>" +
+    "Least squares residuals: 0.1, 0.2, −0.7, 0.4. MSE <span class='ok'>" + f(fitMSE, 3) + "</span>.";
+  const v = +$("vis").value;
+  $("ovis").textContent = v;
+  const pred = 1.9 * v;
+  const inRange = v >= 1 && v <= 4;
+  $("out5b").innerHTML =
+    "Forecast at " + v + " visits = 1.9 × " + v + " = <span class='hi'>" + f(pred, 2) + "</span> units<br>" +
+    (inRange ? "<span class='ok'>Inside the range the model was trained on (1 to 4 visits).</span>"
+             : "<span class='bad'>Outside the training range: treat this as a guess.</span>");
+}
+$("vis").addEventListener("input", draw5);
+draw5();
+
+/* ---------- Scene 7: practice ---------- */
+const practiceData = [
+  { q: "print(10 / 4)", a: "2.5" },
+  { q: "import numpy as np\nprint(np.sum(np.array([1, 2, 3]) * np.array([4, 5, 6])))", a: "32" },
+  { q: "print(sum([2, 4, 5, 8]) / 4)", a: "4.75" },
+  { q: "print(round(2 * 4 / 4, 2))", a: "2.0" },
+  { q: "import numpy as np\nprint(np.array([[4, 10], [10, 30]]).shape)", a: "(2, 2)" },
+  { q: "print(-(2 / 4) * 57)", a: "-28.5" },
+  { q: "print(round(0.01 * 28.5, 3))", a: "0.285" },
+  { q: "print(round(0 - 0.01 * (-9.5), 3))", a: "0.095" },
+  { q: "print(round(sum([0.1 ** 2, 0.2 ** 2, 0.7 ** 2, 0.4 ** 2]), 2))", a: "0.7" },
+  { q: "print(round(0.7 / 4, 3))", a: "0.175" },
+  { q: "print(round(1.9 * 3 + 0.0, 2))", a: "5.7" },
+  { q: "print(30 * 19 - 10 * 57)", a: "0" }
+];
+const practiceEl = $("practice");
+practiceData.forEach((item, i) => {
+  const box = document.createElement("div");
+  box.className = "card";
+  box.style.marginBottom = "10px";
+  const lab = document.createElement("p");
+  lab.innerHTML = "<b>" + (i+1) + ".</b>";
+  const pre = document.createElement("pre");
+  pre.className = "code";
+  pre.textContent = item.q;
+  const det = document.createElement("details");
+  const sm = document.createElement("summary");
+  sm.textContent = "Reveal output";
+  const body = document.createElement("div");
+  body.className = "details-body";
+  body.textContent = item.a;
+  det.appendChild(sm); det.appendChild(body);
+  box.appendChild(lab); box.appendChild(pre); box.appendChild(det);
+  practiceEl.appendChild(box);
+});
+
+/* ---------- Scene 8: checklist ---------- */
+const items = [
+  "I can compute a least-squares slope and intercept from Sxy and Sxx, and check it with residuals",
+  "I can work out the MSE and both gradients for a given line by hand",
+  "I can take one gradient step and confirm the cost went down",
+  "I can solve the two-weight normal equations and match the closed form",
+  "I can apply the ridge slope formula and say what the shrinkage means"
+];
+const checkEl = $("checklist");
+const resultEl = $("checkResult");
+const boxes = [];
+function checkUpdate(){
+  const done = boxes.filter(b => b.checked).length;
+  resultEl.textContent = done === boxes.length
+    ? "All " + boxes.length + " items ticked. You are ready for Day 71."
+    : done + " of " + boxes.length + " ticked. Revisit the open items with a fresh example before Day 71.";
+}
+items.forEach(text => {
+  const lab = document.createElement("label");
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.addEventListener("change", checkUpdate);
+  boxes.push(cb);
+  lab.appendChild(cb);
+  lab.appendChild(document.createTextNode(text));
+  checkEl.appendChild(lab);
+});
+checkUpdate();
+
+/* ---------- Scene 9: quiz ---------- */
+const quizData = [
+  { q: "What is the least-squares slope for x = [1, 2, 3, 4] and y = [2, 4, 5, 8]?",
+    opts: ["1.5", "1.9", "2.5", "4.75"], correct: 1,
+    explain: "Sxy = 9.5 and Sxx = 5.0, so the slope is 9.5 / 5.0 = 1.9." },
+  { q: "What is the sum of squared errors for the line y-hat = 1.9x?",
+    opts: ["0.70", "27.25", "0.175", "4.75"], correct: 0,
+    explain: "The residuals are 0.1, 0.2, −0.7 and 0.4. Their squares sum to 0.70, and the MSE is 0.70 / 4 = 0.175." },
+  { q: "At w = 0 and b = 0, what is dJ/dw for the MSE cost on these data?",
+    opts: ["−28.5", "28.5", "−9.5", "0"], correct: 0,
+    explain: "The residuals are the labels, and −(2/4) × (1×2 + 2×4 + 3×5 + 4×8) = −(2/4) × 57 = −28.5." },
+  { q: "Why does a gradient step subtract the gradient?",
+    opts: ["It keeps weights positive", "The gradient points uphill, so moving downhill means subtracting it", "It removes the intercept", "It doubles the cost"],
+    correct: 1,
+    explain: "The gradient gives the direction in which the cost grows fastest, so the update moves the other way." },
+  { q: "What is XᵀX for a column of ones and x = [1, 2, 3, 4]?",
+    opts: ["[[1, 2], [3, 4]]", "[[4, 4], [4, 4]]", "[[4, 10], [10, 30]]", "[[30, 10], [10, 4]]"], correct: 2,
+    explain: "The entries are n = 4, the sum of x = 10, and the sum of x² = 30." },
+  { q: "After one gradient step with learning rate 0.01 from w = 0, what is the new w?",
+    opts: ["0.00", "0.285", "−28.5", "1.9"], correct: 1,
+    explain: "w ← 0 − 0.01 × (−28.5) = 0.285. The step moves w in the direction that lowers the cost." },
+  { q: "Which quantity is zero at the least-squares optimum?",
+    opts: ["The cost", "The intercept", "The learning rate", "The gradients"], correct: 3,
+    explain: "At the optimum, both gradients are zero. The cost is not zero, since the residuals are still nonzero." },
+  { q: "Why is the MSE after one step (about 18.98) lower than at the start (27.25)?",
+    opts: ["The labels were rounded", "Pandas changed the data", "The learning rate was ignored", "The step moved w and b downhill along the gradient"],
+    correct: 3,
+    explain: "A small step against the gradient lowers the cost, which is the whole idea of gradient descent." }
+];
+const quizEl = $("quiz");
+const scoreEl = $("score");
+let answered = 0, correctCount = 0;
+quizData.forEach((item, i) => {
+  const box = document.createElement("div");
+  box.className = "quiz-q";
+  const q = document.createElement("p");
+  q.className = "question";
+  q.textContent = (i+1) + ". " + item.q;
+  box.appendChild(q);
+  const buttons = [];
+  item.opts.forEach((opt, j) => {
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.type = "button";
+    btn.textContent = opt;
+    btn.addEventListener("click", () => {
+      if (box.dataset.done) return;
+      box.dataset.done = "1";
+      buttons.forEach(b => b.disabled = true);
+      answered++;
+      if (j === item.correct){
+        btn.classList.add("correct"); correctCount++;
+      } else {
+        btn.classList.add("wrong");
+        buttons[item.correct].classList.add("correct");
+      }
+      const fb = document.createElement("div");
+      fb.className = "feedback";
+      fb.textContent = item.explain;
+      box.appendChild(fb);
+      scoreEl.textContent = "Score: " + correctCount + " / " + quizData.length +
+        (answered === quizData.length ? " — finished. Review any red answers before Day 71." : "");
+    });
+    buttons.push(btn);
+    box.appendChild(btn);
+  });
+  quizEl.appendChild(box);
+});
+
+})();
+</script>
+</body>
+</html>

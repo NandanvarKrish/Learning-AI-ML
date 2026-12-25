@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 71 — Your First Complete Model</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver input[type=number]{
+  width:110px; padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 71 of 210 · Phase 3: Machine Learning</span>
+    <h1>Your First Complete Model</h1>
+    <div class="subtitle">~2 hours · Brings Days 60 to 70 together into one workflow: split, scale, fit, predict, evaluate</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Run the full pipeline in the right order, with the test rows kept out until the end</li>
+        <li>Fit scaling statistics on training rows only, and explain why</li>
+        <li>Report MAE, RMSE and R² on held-out rows, and say what each one means</li>
+        <li>Compare a model against a baseline before believing its score</li>
+        <li>Convert a fitted model back to original units and interpret it</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Up to now each day has taught one piece: a formula, a metric, a preprocessing step. A real project needs them all, in order, and the order matters. A single mistake, such as scaling with all the data or scoring on rows the model trained on, produces a score that looks excellent and means nothing. Today is the first complete model. It is small, but every step is the one you will use on real data.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> The pipeline in five steps</h2>
+  <table>
+    <tr><th>Step</th><th>What you do</th><th>What must stay out</th></tr>
+    <tr><td>1. Split</td><td>Set aside held-out rows before any other step</td><td>Nothing; this step comes first</td></tr>
+    <tr><td>2. Scale</td><td>Compute the mean and spread from the training rows only</td><td>Test rows</td></tr>
+    <tr><td>3. Fit</td><td>Solve the least-squares problem on the training rows</td><td>Test labels</td></tr>
+    <tr><td>4. Predict</td><td>Apply the fitted weights to the test rows</td><td>Changing the weights now</td></tr>
+    <tr><td>5. Evaluate</td><td>Compute MAE, RMSE and R² on the test rows once</td><td>Re-tuning after you see the score</td></tr>
+  </table>
+  <p>The test rows are looked at once, in step 5. If the score disappoints and you change the model to improve it, the test rows have become training data in disguise, and the score is no longer honest.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> The whole pipeline in code</h2>
+  <p>The data is 12 rows of a noisy straight line, y is roughly 2x + 1. The first nine rows are for training, and the last three are held out. The code uses numpy only, so every step is visible.</p>
+  <pre class="code">import numpy as np
+
+x = np.arange(1, 13, dtype=float)
+noise = np.array([0.5, -0.3, 0.2, -0.6, 0.1, 0.4, -0.2, 0.3, -0.5, 0.2, -0.4, 0.6])
+y = 2 * x + 1 + noise
+train, test = slice(0, 9), slice(9, 12)
+
+# Step 2: scaling statistics from training rows only
+mu, sd = x[train].mean(), x[train].std()
+z = (x - mu) / sd
+X = np.column_stack([np.ones(len(x)), z])
+
+# Step 3: fit on training rows
+coef = np.linalg.lstsq(X[train], y[train], rcond=None)[0]
+
+# Step 4: predict the held-out rows
+pred = X[test] @ coef
+
+# Step 5: evaluate once
+err = y[test] - pred
+ss_tot = np.sum((y[test] - y[test].mean()) ** 2)
+print(round(float(np.mean(np.abs(err))), 2),
+      round(float(np.sqrt(np.mean(err ** 2))), 2),
+      round(float(1 - np.sum(err ** 2) / ss_tot), 3))
+print([round(v, 2) for v in pred.tolist()])
+print([round(float(c), 2) for c in coef])</pre>
+  <pre class="output">0.47 0.55 0.912
+[20.82, 22.79, 24.76]
+[10.99, 5.08]</pre>
+  <p>The first line is the score: MAE 0.47, RMSE 0.55 and R² 0.912 on the three held-out rows. The second line shows the predictions for those rows. The third line is the fitted model in scaled units: an intercept of 10.99 and a slope of 5.08 per standard deviation of x.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Reading the three scores</h2>
+  <div class="key">
+    <strong class="label">MAE, RMSE and R²</strong>
+    MAE is the average size of an error, in the units of y. RMSE is the square root of the average squared error, also in units of y, and it punishes large errors more. R² is the share of the test labels' variation that the predictions explain: 1 is perfect, 0 means no better than the test mean, and below 0 means worse than that.
+  </div>
+  <p>Here, the typical error is about half a unit (MAE 0.47), and RMSE is slightly larger (0.55) because the largest error, 0.84 on the last row, counts more when squared. An R² of 0.912 says the predictions track the held-out labels closely. Those three numbers are only meaningful for these three rows, so treat them as a first estimate, not a verdict.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Compare against a baseline</h2>
+  <p>A score means little on its own. The simplest possible model predicts the mean of the training labels for every test row. Its MAE is 12.14 and its R² is −43.78. The baseline is far worse because the held-out rows sit well above the training average: the test labels are 21 to 26, and the training mean is 10.99. Any sensible model must beat this baseline, and the fitted line beats it by a wide margin.</p>
+  <p>The baseline also exposes a risk. A model that is evaluated only on its own terms can look good while failing against a simple reference. Always report the baseline next to the model.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Where leakage hides</h2>
+  <p>Leakage means information from the test rows reaches the fitting process. The most common route is scaling the whole dataset before splitting. For plain least squares, scaling is a straight-line transform, so the predictions come out the same either way, which can make the habit look harmless. That is not a reason to keep it. Other steps depend on the statistics: a model that uses distances, a penalty whose strength depends on scale, or an imputation of missing values all change their answers when they see the test rows.</p>
+  <div class="key">
+    <strong class="label">The habit to keep</strong>
+    Split first. Compute every statistic (means, spreads, imputed values, encodings) from the training rows, then apply it to the test rows unchanged.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — is an RMSE of 0.55 good?</p>
+    <pre class="code">rmse = 0.55
+test_y = [21.2, 22.6, 25.6]
+span = max(test_y) - min(test_y)
+print(round(rmse / span, 3))</pre>
+    <pre class="output">0.125</pre>
+    <p>The held-out labels span 4.4 units, so an RMSE of 0.55 is about 12.5 percent of that range. Whether that is good depends on the task, and that is why the baseline in Section 05 matters: 0.55 is far better than the 12.28 RMSE of predicting the mean. A score is judged against a reference and a purpose, never on its own.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — a forecast in original units</p>
+    <pre class="code">slope = 1.9666666667
+intercept = 1.1555555556
+x_new = 10
+print(round(slope * x_new + intercept, 2))</pre>
+    <pre class="output">20.82</pre>
+    <p>Converted back to original units, each extra unit of x adds about 1.97 to y, and at x = 10 the forecast is 20.82. The forecast matches the pipeline's prediction for that row. Notice the code keeps full precision in the coefficients. Rounding the slope to 1.97 first would give 20.86, a visible difference from a four-decimal rounding of the input.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Scaling before splitting.</strong> The test rows shape the scaling statistics, which is leakage even when the effect looks small. Split first.</p>
+    <p><strong>Mistake 2 — Tuning on the test rows.</strong> Trying five models and keeping the best test score turns the test set into a second training set. Use a validation split for choices, and keep the test set for one final score.</p>
+    <p><strong>Mistake 3 — Reporting one number.</strong> R² alone hides the size of the errors, and MAE alone hides the large ones. Report at least one error metric in the units of y, and the baseline.</p>
+    <p><strong>Mistake 4 — Skipping the baseline.</strong> A score of 0.9 means nothing if predicting the mean scores 0.95 on the same data. Always compare.</p>
+    <p><strong>Mistake 5 — Rounding coefficients too early.</strong> Round only the final answer. Rounded coefficients drift away from the fitted model, as the 20.86 example shows.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Interactive: ask the model</h2>
+  <div class="solver">
+    <h3>Forecast for any input</h3>
+    <p style="color:var(--paper); margin:0 0 6px;">The fitted line in original units is y-hat = 1.9667 × x + 1.1556. Training inputs were 1 to 9, and the test inputs were 10 to 12.</p>
+    <div class="solver-row">
+      <label for="fcX">x</label>
+      <input type="number" id="fcX" step="0.5" value="10">
+      <button type="button" id="fcBtn">Forecast</button>
+    </div>
+    <div class="solver-out" id="fcOut"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output</h2>
+  <p>Work out each answer before you open it.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quiz</h2>
+  <div id="quiz"></div>
+  <div class="score" id="score">Score: 0 / 8</div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead.</strong> Day 72 is Logistic Regression. The pipeline you built today stays the same: split, scale on training rows, fit, predict, evaluate. Only the model changes, from a straight line predicting a number to a model predicting a probability for a class.
+</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 71 of 210 · AI &amp; ML Course · Your First Complete Model</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Forecast ----------
+  const SLOPE = 1.9666666666666666;
+  const INTERCEPT = 1.1555555555555556;
+  const MU = 5.0, SD = 2.581988897471611;
+  const fcX = document.getElementById('fcX');
+  const fcBtn = document.getElementById('fcBtn');
+  const fcOut = document.getElementById('fcOut');
+
+  function forecast(){
+    const x = Number(fcX.value);
+    if (!isFinite(x)) { fcOut.textContent = 'Enter a number for x.'; return; }
+    const z = (x - MU) / SD;
+    const yhat = SLOPE * x + INTERCEPT;
+    let msg = 'scaled input z = <span class="hi">' + z.toFixed(3) + '</span><br>';
+    msg += 'forecast y-hat = <span class="hi">' + yhat.toFixed(2) + '</span><br>';
+    if (x < 1 || x > 12) {
+      msg += '<span class="warn">Outside the range 1 to 12 the line is an extrapolation. Treat the forecast with caution.</span>';
+    } else if (x >= 10) {
+      msg += '<span class="ok">Inside the held-out range: this is the kind of input the test score describes.</span>';
+    } else {
+      msg += '<span class="ok">Inside the training range: the fit is best supported here.</span>';
+    }
+    fcOut.innerHTML = msg;
+  }
+  fcBtn.addEventListener('click', forecast);
+  fcX.addEventListener('input', forecast);
+  forecast();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "import numpy as np\nprint(np.arange(1, 4, dtype=float).tolist())", a: "[1.0, 2.0, 3.0]" },
+    { q: "import numpy as np\nx = np.array([2.0, 4.0, 6.0])\nprint(round(float(x.mean()), 2))", a: "4.0" },
+    { q: "print(round(abs(-1.5) + abs(0.5), 2))", a: "2.0" },
+    { q: "import numpy as np\nprint(np.std(np.array([1.0, 3.0])).item())", a: "1.0" },
+    { q: "import numpy as np\nprint(np.column_stack([np.ones(2), [0.0, 1.0]]).tolist())", a: "[[1.0, 0.0], [1.0, 1.0]]" },
+    { q: "print(round(0.5 - 0.3, 1))", a: "0.2" },
+    { q: "import numpy as np\nprint(np.mean(np.abs(np.array([-2.0, 1.0]))).item())", a: "1.5" },
+    { q: "import numpy as np\nprint(round(float(np.sqrt(np.mean(np.array([3.0, 4.0]) ** 2))), 2))", a: "3.54" },
+    { q: "print(1 - 2 / 8)", a: "0.75" },
+    { q: "print(round(sum([1.0, -1.0, 2.0]) / 3, 2))", a: "0.67" },
+    { q: "print(round(10 * 1.97 + 1.16, 2))", a: "20.86" },
+    { q: "import numpy as np\nprint(np.array([1, 2, 3]).mean() == 2.0)", a: "True" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can run split, scale, fit, predict and evaluate in that order",
+    "I can scale using training statistics only, and say why",
+    "I can read MAE, RMSE and R² and state what each one measures",
+    "I can compare a model against the mean baseline before trusting it",
+    "I can convert scaled coefficients back to original units and interpret them"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function checkUpdate(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 72.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 72.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', checkUpdate);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  checkUpdate();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "Why split the data before scaling?",
+      opts: [
+        "So the test rows never shape the scaling or the fit",
+        "So the labels become integers",
+        "So that rows become columns",
+        "To speed up the computer"
+      ],
+      correct: 0,
+      explain: "If the test rows contribute to the scaling statistics, information leaks into training and the score is inflated."
+    },
+    {
+      q: "What is the purpose of the test set?",
+      opts: [
+        "To choose the learning rate by eye",
+        "To train the weights",
+        "To give an honest estimate on rows the model did not learn from",
+        "To replace the training set"
+      ],
+      correct: 2,
+      explain: "Only rows the model did not learn from show how it will perform on new inputs."
+    },
+    {
+      q: "Which metric is in the same units as y and punishes large errors more?",
+      opts: ["R²", "MAE", "RMSE", "The intercept"],
+      correct: 2,
+      explain: "RMSE is the square root of the mean squared error, so it is in the units of y and weights large errors heavily."
+    },
+    {
+      q: "What does an R² of 0.912 mean?",
+      opts: [
+        "The model is 91.2% accurate on labels",
+        "Predictions explain about 91% of the variation in the test labels",
+        "The errors average 0.912",
+        "The slope is 0.912"
+      ],
+      correct: 1,
+      explain: "R² measures the share of the test labels' variation that the predictions capture. It is not an accuracy percentage and not an error size."
+    },
+    {
+      q: "Why compare a model against a baseline?",
+      opts: [
+        "Baselines make the slope larger",
+        "Baselines remove the test set",
+        "A model with R² below zero is worse than predicting the mean",
+        "Baselines are required by law"
+      ],
+      correct: 2,
+      explain: "The mean predictor is the simplest reference. A model that cannot beat it has learned nothing useful."
+    },
+    {
+      q: "Which statistics should the scaling step use?",
+      opts: [
+        "Statistics of the test rows only",
+        "Statistics of the labels only",
+        "No statistics",
+        "Statistics of the training rows only"
+      ],
+      correct: 3,
+      explain: "The mean and spread come from training rows, and the same values are then applied unchanged to the test rows."
+    },
+    {
+      q: "A fitted slope of 1.97 in original units means what?",
+      opts: [
+        "y is always 1.97",
+        "x doubles y",
+        "The intercept is 1.97",
+        "Each extra unit of x adds about 1.97 to y"
+      ],
+      correct: 3,
+      explain: "In original units the slope is the change in y for a one-unit change in x, holding nothing else fixed."
+    },
+    {
+      q: "Which is the most likely cause of a suspiciously good test score?",
+      opts: [
+        "Scaling with the training rows",
+        "Leakage: test information used during fitting",
+        "A test set of three rows",
+        "Using RMSE"
+      ],
+      correct: 1,
+      explain: "Leakage lets the model see information it would not have on new data, which inflates the score."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 72.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>

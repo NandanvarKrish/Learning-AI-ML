@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 68 — Polynomial Regression</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select{
+  padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.solver canvas{display:block; max-width:100%; height:auto; background:#fbf8f1; border-radius:4px; margin-top:12px;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 68 of 210 · Phase 3: Machine Learning</span>
+    <h1>Polynomial Regression</h1>
+    <div class="subtitle">~2 hours · Builds on Day 67 (matrix form, weights) and Day 60 (underfitting and overfitting)</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Build polynomial features as extra columns, and fit them with the same linear machinery</li>
+        <li>Explain why polynomial regression is still linear in its weights</li>
+        <li>Compare degrees by training error, and recognise when a high degree is overfitting</li>
+        <li>Say why high powers can misbehave outside the range of the data</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Many relationships bend. Cost per unit can fall and then rise, and a learning curve can flatten and then drop. A straight line cannot follow such a shape, so it underfits, as Day 60 showed. Polynomial regression fixes this without leaving the linear model. Each power of the feature becomes a new column, and the same weighted-sum machinery fits the curve. The cost is flexibility, and choosing the degree is the decision that controls it.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> Adding powers as columns</h2>
+  <p>Take one feature x. A degree-2 polynomial model is y-hat = w0 + w1 × x + w2 × x², which has three weights. In matrix form, the columns are the constant 1, x and x². Each row is one example, as before. The data below is a symmetric U-shape, y = x² written out by hand, so the answer is known.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([-2, -1, 0, 1, 2])
+X2 = np.column_stack([x ** 0, x, x ** 2])
+print(X2.tolist())</pre>
+  <pre class="output">[[1, -2, 4], [1, -1, 1], [1, 0, 0], [1, 1, 1], [1, 2, 4]]</pre>
+  <p>Each row now has a constant, the value of x and the square of x. The square column is what lets the model bend. The model is still a weighted sum of columns, so every tool from Day 67 applies unchanged.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Fitting a line and a curve</h2>
+  <p>The function below fits a polynomial of any degree by least squares, and returns the weights with the training mean squared error. It is run for degree 1, a straight line, and degree 2, a curve.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([-2, -1, 0, 1, 2])
+y = np.array([4, 1, 0, 1, 4])
+
+def fit(degree):
+    X = np.column_stack([x ** p for p in range(degree + 1)])
+    coef = np.linalg.lstsq(X, y, rcond=None)[0]
+    mse = np.mean((y - X @ coef) ** 2)
+    return [round(c + 0.0, 2) for c in coef.tolist()], round(float(mse), 2)
+
+print(fit(1))
+print(fit(2))</pre>
+  <pre class="output">([2.0, 0.0], 2.8)
+([0.0, 0.0, 1.0], 0.0)</pre>
+  <p>The straight line is the best a line can do, which is the constant 2.0 with a slope of 0.0. Its training error is 2.8, because it predicts 2 for every row. The degree-2 model recovers the weights 0, 0 and 1, which is exactly y = x², and its training error is 0.0. The straight line underfits; the curve fits the pattern because the right shape is in the model.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Choosing the degree</h2>
+  <p>Raising the degree always lowers the training error, or at least never raises it, because a larger model contains the smaller one. That is why training error cannot choose the degree on its own. Compare degrees on held-out rows, as on Day 60. Pick the lowest degree that gives a test error close to the best, and be wary of degrees that fit the training rows much better than they predict new ones.</p>
+  <div class="key">
+    <strong class="label">With few points, high degrees fit anything</strong>
+    Five points can be matched exactly by a degree-4 polynomial. The training error is zero, but the curve may wiggle sharply between the points. Zero training error here says nothing about the next point.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Still linear regression</h2>
+  <p>The word linear can mislead. Polynomial regression is linear in its weights: the prediction is still a weighted sum, and the cost is still a function of the weights, which is why the gradient steps and the direct solver from Days 65 and 67 work unchanged. It is nonlinear only in the feature, because x² bends the curve. That distinction is useful when you explain the model to others: the shape changes, but the fitting method does not.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> The risk outside the data range</h2>
+  <p>A polynomial is safe near the data and can be very wrong beyond it. Powers grow fast, so a small change in the input can produce a large change in the prediction. The degree-2 curve above predicts for an input of 4 the value 4 squared, which is 16.</p>
+  <pre class="code">import numpy as np
+
+c = [0.0, 0.0, 1.0]
+x_new = 4
+print(c[0] + c[1] * x_new + c[2] * x_new ** 2)</pre>
+  <pre class="output">16.0</pre>
+  <p>The value 16.0 follows the pattern, but the training data only reached x = 2. Going to 4 is an extrapolation, and the curve was never checked there. With a higher degree, the same extrapolation can swing to very large values. Before trusting a prediction, check whether the input lies inside the range the model was fitted on.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — predicting with a fitted degree-2 model</p>
+    <pre class="code">c = [0.0, 0.0, 1.0]
+x_new = 3
+print(round(c[0] + c[1] * x_new + c[2] * x_new ** 2, 2))</pre>
+    <pre class="output">9.0</pre>
+    <p>The fitted weights 0, 0 and 1 give a prediction of 9.0 at x = 3. Each term is computed in the same order as the matrix columns, so the calculation is the matrix product written out. The check against held-out data is what would tell you whether 9.0 deserves trust.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — a cost per unit that falls, then rises</p>
+    <pre class="code">a, b, c = 20, -4, 0.5
+x = 4
+print(a + b * x + c * x ** 2)</pre>
+    <pre class="output">12.0</pre>
+    <p>A cost per unit of 20 − 4x + 0.5x² reaches its lowest value at x = 4, where the cost is 12.0. A straight line could only say the cost keeps rising or keeps falling. The quadratic captures the turning point, which is the decision that matters: the production level where cost is lowest.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Choosing the degree by the training error.</strong> The highest degree always wins on training rows. Use held-out rows.</p>
+    <p><strong>Mistake 2 — Forgetting the lower powers.</strong> A degree-2 model needs the x column as well as x². Without it, the curve is forced through a special point.</p>
+    <p><strong>Mistake 3 — Scaling the powers badly.</strong> x⁴ can be very large when x is in the hundreds. Scale the feature first (Day 62) so the columns stay comparable.</p>
+    <p><strong>Mistake 4 — Trusting predictions outside the data range.</strong> The curve was checked only where the data existed.</p>
+    <p><strong>Mistake 5 — Calling a polynomial model nonlinear in its weights.</strong> The weights enter linearly, so the same fitting methods apply.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Degree explorer (interactive)</h2>
+  <p>The five points from Section 03 are the training data. Choose a degree, 1 for a straight line or 2 for a curve, and enter an input. The explorer shows the prediction at that input and the training error.</p>
+  <div class="solver">
+    <h3>fit(degree) on x = -2 to 2, y = 4, 1, 0, 1, 4</h3>
+    <div class="solver-row">
+      degree
+      <select id="pyDegree" aria-label="degree">
+        <option value="1">1 (straight line)</option>
+        <option value="2" selected>2 (curve)</option>
+      </select>
+      input x =
+      <input type="number" id="pyX" value="3" aria-label="input x" style="width:90px; padding:8px; border-radius:4px; border:1px solid #444; background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;">
+    </div>
+    <button id="pyBtn" type="button">Predict</button>
+    <div class="solver-out" id="pyOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output (work on paper first)</h2>
+  <p>Predict each output, then press <em>Reveal</em>.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quick self-check (8 questions)</h2>
+  <p>Pick one answer per question. Feedback appears straight away.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead:</strong> On Day 69 you control overfitting directly. Regularization adds a penalty on the size of the weights, so a high-degree model is pushed towards smaller, steadier curves. Ridge and Lasso are the two standard forms, and they use the same fitting machinery you have built.</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 68 of 210 · AI &amp; ML Study Plan · Phase 3: Machine Learning</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Degree explorer ----------
+  const degSel = document.getElementById('pyDegree');
+  const pyX = document.getElementById('pyX');
+  const pyBtn = document.getElementById('pyBtn');
+  const pyOut = document.getElementById('pyOut');
+
+  function predict(){
+    const deg = Number(degSel.value);
+    const x = Number(pyX.value);
+    // Fitted weights from Section 03: degree 1 gives [2, 0], degree 2 gives [0, 0, 1].
+    const pred = deg === 1 ? 2 + 0 * x : 0 + 0 * x + 1 * x * x;
+    const mse = deg === 1 ? 2.8 : 0.0;
+    let html = 'prediction at x = ' + x + ': <span class="hi">' + pred.toFixed(2) + '</span><br>';
+    html += 'training mean squared error: <span class="hi">' + mse.toFixed(2) + '</span><br>';
+    html += deg === 1
+      ? '<span class="warn">A straight line predicts 2 everywhere. It cannot follow the U-shape.</span>'
+      : '<span class="ok">The curve follows the pattern. Inputs far outside -2 to 2 are extrapolation.</span>';
+    pyOut.innerHTML = html;
+  }
+  pyBtn.addEventListener('click', predict);
+  degSel.addEventListener('change', predict);
+  pyX.addEventListener('input', predict);
+  predict();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "print(3 ** 2)", a: "9" },
+    { q: "import numpy as np\nx = np.array([1, 2])\nprint(np.column_stack([np.ones(2), x, x ** 2]).tolist())", a: "[[1.0, 1.0, 1.0], [1.0, 2.0, 4.0]]" },
+    { q: "print([x ** 2 for x in [-2, 1]])", a: "[4, 1]" },
+    { q: "import numpy as np\nprint(np.array([2, 3]) ** 2)", a: "[4 9]" },
+    { q: "print([v ** 3 for v in [1, 2, 3]])", a: "[1, 8, 27]" },
+    { q: "import numpy as np\nprint(np.column_stack([np.ones(3), [0, 1, 2]]).shape)", a: "(3, 2)" },
+    { q: "print(2 * 2 ** 2 + 1)", a: "9" },
+    { q: "print(max(abs(v) for v in [-3, 2]))", a: "3" },
+    { q: "import numpy as np\nprint(np.round(np.array([1.996, 0.004]), 2).tolist())", a: "[2.0, 0.0]" },
+    { q: "print(round(2.8, 1))", a: "2.8" },
+    { q: "print(sum([1, 0, 1, 0, 0]))", a: "2" },
+    { q: "print(-2 ** 2)", a: "-4. The power binds before the minus sign." }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can build polynomial features as extra columns",
+    "I can explain why polynomial regression is still linear in its weights",
+    "I can compare degrees on held-out rows, not only by training error",
+    "I can recognise overfitting from a high degree on few points",
+    "I can say why high powers can misbehave outside the range of the data"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function update(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 69.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 69.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', update);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  update();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "What does polynomial regression add to the features?",
+      opts: ["Powers of a feature, as new columns", "New labels", "A learning rate", "Random noise"],
+      correct: 0,
+      explain: "Each power of the feature, such as x and x², becomes its own column for the model to weight."
+    },
+    {
+      q: "Why is polynomial regression still linear?",
+      opts: [
+        "It uses only one feature",
+        "It has no intercept",
+        "The curve is straight",
+        "It is linear in its weights, not in the feature"
+      ],
+      correct: 3,
+      explain: "The prediction is still a weighted sum of columns, so the fitting methods from Days 65 and 67 apply."
+    },
+    {
+      q: "A straight line fitted to a U-shaped pattern most likely does what?",
+      opts: [
+        "Underfits, with high error on training rows",
+        "Overfits perfectly",
+        "Has zero cost",
+        "Ignores the labels"
+      ],
+      correct: 0,
+      explain: "A line cannot bend, so it misses the shape and has a large error even on the rows it was fitted to."
+    },
+    {
+      q: "What is the main risk of a very high polynomial degree?",
+      opts: [
+        "It always underfits",
+        "It can overfit, wiggling through noise between points",
+        "It cannot be computed",
+        "It removes the intercept"
+      ],
+      correct: 1,
+      explain: "A flexible curve can pass through every training row while swinging between them."
+    },
+    {
+      q: "Why check the degree on held-out data?",
+      opts: [
+        "Training error always picks the highest degree",
+        "Test error shows whether the extra flexibility generalises",
+        "Pandas requires it",
+        "To change the labels"
+      ],
+      correct: 1,
+      explain: "Only rows the model did not learn from show whether a higher degree helps on new inputs."
+    },
+    {
+      q: "Why can a high-degree polynomial behave badly outside the data range?",
+      opts: [
+        "Powers grow quickly, so predictions can swing far",
+        "Powers always shrink",
+        "Labels are ignored",
+        "It is always a straight line"
+      ],
+      correct: 0,
+      explain: "A small change in the input can produce a large change in x to a high power."
+    },
+    {
+      q: "What does the column of ones provide?",
+      opts: ["The learning rate", "The intercept term", "The label", "The test split"],
+      correct: 1,
+      explain: "Multiplying the column of ones by its weight gives a constant offset, which is the intercept."
+    },
+    {
+      q: "Which pattern does a degree-2 polynomial capture that a line cannot?",
+      opts: [
+        "A single outlier",
+        "A curve that bends, such as y = x²",
+        "Missing values",
+        "A constant offset"
+      ],
+      correct: 1,
+      explain: "The x² column lets the curve bend, which a straight line cannot do."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 69.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>

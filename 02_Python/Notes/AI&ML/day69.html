@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 69 — Regularization: Ridge & Lasso</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+table{border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:15px; background:var(--panel);}
+th, td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+th{background:var(--accent-soft); font-weight:600;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver select, .solver input[type=range]{
+  padding:8px; border-radius:4px; font-family:var(--font-mono); font-size:15px;
+}
+.solver select{border:1px solid #444; background:#2a3442; color:#fff;}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.bar{height:14px; background:#2a3442; border-radius:4px; margin-top:10px; overflow:hidden;}
+.bar div{height:100%; background:var(--accent); width:0%; transition:width .2s;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 69 of 210 · Phase 3: Machine Learning</span>
+    <h1>Regularization: Ridge &amp; Lasso</h1>
+    <div class="subtitle">~2 hours · Builds on Day 65 (the cost function) and Day 68 (flexible models that overfit)</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Add a penalty on the size of the weights to the cost, and explain what it does</li>
+        <li>Compute a ridge slope with the closed form, and see how it shrinks as the penalty grows</li>
+        <li>Explain why the lasso can set a weight exactly to zero, and ridge cannot</li>
+        <li>Leave the intercept unpenalised, and standardise features before penalising them</li>
+        <li>Choose the strength of the penalty on held-out rows, not on training error</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>Day 68 showed that a flexible model can fit the training rows and miss new ones. The same thing happens with many features: the model assigns large weights to whatever happens to line up with the noise. Regularization limits that. It adds a penalty for large weights to the cost, so the fit must balance two goals: small errors on the training rows, and small weights. The penalty is a dial between underfitting and overfitting, and this lesson shows how it works on the smallest example.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> The penalised cost</h2>
+  <p>Take the simple model y-hat = w × x + b, and the squared-error cost from Day 65. Ridge regression adds the squared size of the weight, scaled by a strength λ (lambda):</p>
+  <div class="key">
+    <strong class="label">Ridge cost</strong>
+    cost = sum of squared errors + λ × w²
+  </div>
+  <p>Lasso adds the absolute size of the weight instead:</p>
+  <div class="key">
+    <strong class="label">Lasso cost</strong>
+    cost = sum of squared errors + λ × |w|
+  </div>
+  <p>When λ = 0, both reduce to ordinary least squares from Day 67. A larger λ punishes big weights more, so the best fit pulls the weights toward zero. The weights now compete with the errors, and the result is a smaller, steadier slope.</p>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Ridge in closed form</h2>
+  <p>With one feature, the best ridge slope has a closed form. Centre x and y by subtracting their means. Let Sxx be the sum of squared x-deviations and Sxy the sum of products of x-deviations and y-deviations. The intercept is left unpenalised, so the slope is:</p>
+  <div class="key">
+    <strong class="label">Ridge slope</strong>
+    w = Sxy / (Sxx + λ)
+  </div>
+  <p>The data below is small enough to check by hand. For x = [1, 2, 3, 4] and y = [2, 4, 5, 8], the means are 2.5 and 4.75, and Sxx = 5 and Sxy = 9.5.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3, 4.0])
+y = np.array([2, 4, 5, 8.0])
+xc = x - x.mean()
+yc = y - y.mean()
+Sxy = xc @ yc
+Sxx = xc @ xc
+
+def ridge_slope(lam):
+    return Sxy / (Sxx + lam)
+
+print([round(ridge_slope(l), 2) for l in [0, 1, 5, 20]])</pre>
+  <pre class="output">[1.9, 1.58, 0.95, 0.38]</pre>
+  <p>With λ = 0 the slope is 9.5 / 5 = 1.9, the ordinary least-squares answer. As λ grows, the denominator grows and the slope shrinks steadily toward zero. Ridge never reaches exactly zero for any finite λ. It only makes the weight smaller.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> Lasso and exact zeros</h2>
+  <p>The absolute value in the lasso penalty has a corner at zero, and that corner changes the behaviour. For one feature, the lasso slope has a simple form: a shrunken Sxy, floored at zero.</p>
+  <div class="key">
+    <strong class="label">Lasso slope, one feature</strong>
+    w = max(Sxy − λ / 2, 0) / Sxx
+  </div>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3, 4.0])
+y = np.array([2, 4, 5, 8.0])
+xc = x - x.mean()
+yc = y - y.mean()
+Sxy = xc @ yc
+Sxx = xc @ xc
+
+def lasso_slope(lam):
+    return max(Sxy - lam / 2, 0.0) / Sxx
+
+print([round(lasso_slope(l), 2) for l in [0, 4, 10, 20]])</pre>
+  <pre class="output">[1.9, 1.5, 0.9, 0.0]</pre>
+  <p>At λ = 20 the lasso slope is exactly 0.0, while ridge at a similar strength was still 0.38. The lasso can switch a feature off completely. That is why it is used for feature selection: with many features, the surviving non-zero weights name the inputs that matter. Ridge keeps every feature in the model with a small weight.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Intercept, scale and the matrix form</h2>
+  <p>Two practical rules come from the formulas. First, leave the intercept out of the penalty. The intercept sets the baseline level of the prediction; shrinking it would pull every prediction toward zero, which is not what the penalty is meant to do. Centring the data, as above, achieves this automatically.</p>
+  <p>Second, standardise the features before penalising them (Day 62). The penalty treats every weight the same, so a feature measured in thousands gets a tiny weight and a feature measured in fractions gets a large one, even when they matter equally. After scaling, the penalty compares like with like.</p>
+  <p>In matrix form, ridge has a direct solution, w = (XᵀX + λI)⁻¹ Xᵀy, where I is the identity matrix with the intercept's row left out of the penalty. This is the same family of solvers as Day 67. The only change is the λI term added to the matrix before inverting it, which is why ridge is numerically stable even when features are nearly copies of each other.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> Choosing the strength λ</h2>
+  <p>λ = 0 gives plain least squares, which can overfit. A very large λ crushes every weight to near zero, which underfits. The useful value lies between, and it is chosen the same way as the degree on Day 68: compare candidates on held-out rows, and choose the one with the lowest held-out error, not the lowest training error.</p>
+  <div class="key">
+    <strong class="label">Bias and variance, in one line</strong>
+    A larger λ adds bias (the fit is pulled away from the training rows) and removes variance (the weights stop chasing noise). The best λ balances the two.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — a ridge slope with a moderate penalty</p>
+    <pre class="code">Sxy, Sxx = 9.5, 5.0
+lam = 1
+print(round(Sxy / (Sxx + lam), 2))</pre>
+    <pre class="output">1.58</pre>
+    <p>The penalty of 1 pulls the slope from 1.9 down to 1.58. The data still drives the answer, because the slope stays close to the least-squares value. The penalty only nudges it.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — a driver that the lasso keeps, but shrinks</p>
+    <pre class="code">Sxy, Sxx = 9.5, 5.0
+lam = 10
+print(round(max(Sxy - lam / 2, 0) / Sxx, 2))</pre>
+    <pre class="output">0.9</pre>
+    <p>Suppose the slope is sales per store visit. At λ = 10 the lasso keeps a non-zero effect of 0.9, below the unpenalised 1.9. A business can read this as a driver that matters but whose size is less certain than the raw fit claims. If the slope had been zero, the lasso would have dropped it from the model altogether.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Penalising the intercept.</strong> The baseline level gets shrunk toward zero, which distorts every prediction. Leave the intercept out of the penalty.</p>
+    <p><strong>Mistake 2 — Penalising unscaled features.</strong> A feature measured in thousands gets a tiny weight, and the penalty removes it for the wrong reason. Standardise first (Day 62).</p>
+    <p><strong>Mistake 3 — Expecting ridge to produce zeros.</strong> Ridge shrinks weights toward zero but almost never reaches it. Use the lasso when you want features removed.</p>
+    <p><strong>Mistake 4 — Choosing λ by training error.</strong> Training error always falls as λ falls, so it picks no penalty. Use held-out rows, as on Day 68.</p>
+    <p><strong>Mistake 5 — Comparing λ values across libraries.</strong> Some libraries divide the squared error by the number of rows, so the same numeric λ means a different penalty. Check the convention in the documentation before comparing results.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Interactive: the penalty dial</h2>
+  <div class="solver">
+    <h3>Watch the slope shrink</h3>
+    <p style="color:var(--paper); margin:0 0 6px;">Data: x = [1, 2, 3, 4], y = [2, 4, 5, 8]. Sxy = 9.5, Sxx = 5.0. The unpenalised slope is 1.9.</p>
+    <div class="solver-row">
+      <label for="regType">Penalty</label>
+      <select id="regType">
+        <option value="ridge">Ridge</option>
+        <option value="lasso">Lasso</option>
+      </select>
+      <label for="regLam">λ</label>
+      <input type="range" id="regLam" min="0" max="20" step="0.5" value="0">
+      <span id="regLamVal" class="ok">0</span>
+    </div>
+    <div class="bar"><div id="regBar"></div></div>
+    <div class="solver-out" id="regOut"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output</h2>
+  <p>Work out each answer before you open it.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quiz</h2>
+  <div id="quiz"></div>
+  <div class="score" id="score">Score: 0 / 8</div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead.</strong> Day 70 is Regression Math Practice, where you will work the slope, penalty and gradient calculations from Days 65 to 69 by hand before moving to classification. The lasso's zeros come back on Day 112 (Advanced Feature Engineering &amp; Selection), where feature selection uses the same idea of switching features off.
+</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 69 of 210 · AI &amp; ML Course · Regularization: Ridge &amp; Lasso</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Penalty dial ----------
+  const Sxy = 9.5, Sxx = 5.0;
+  const typeSel = document.getElementById('regType');
+  const lamIn = document.getElementById('regLam');
+  const lamVal = document.getElementById('regLamVal');
+  const out = document.getElementById('regOut');
+  const bar = document.getElementById('regBar');
+
+  function slope(type, lam){
+    return type === 'ridge' ? Sxy / (Sxx + lam) : Math.max(Sxy - lam / 2, 0) / Sxx;
+  }
+  function update(){
+    const lam = Number(lamIn.value);
+    const type = typeSel.value;
+    const w = slope(type, lam);
+    lamVal.textContent = String(lam);
+    bar.style.width = Math.min(100, (w / 1.9) * 100).toFixed(1) + '%';
+    let msg = 'slope = <span class="hi">' + w.toFixed(2) + '</span>  (unpenalised: 1.90)<br>';
+    if (type === 'lasso' && w === 0) {
+      msg += '<span class="warn">The lasso has set this weight exactly to zero.</span>';
+    } else if (type === 'ridge') {
+      msg += '<span class="ok">Ridge shrinks the weight, but never to exactly zero.</span>';
+    } else {
+      msg += '<span class="ok">The lasso shrinks the weight by a fixed amount, floored at zero.</span>';
+    }
+    out.innerHTML = msg;
+  }
+  lamIn.addEventListener('input', update);
+  typeSel.addEventListener('change', update);
+  update();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "print(max(0, 3 - 5))", a: "0" },
+    { q: "import numpy as np\nprint(np.sign(np.array([-2, 0, 3])).tolist())", a: "[-1, 0, 1]" },
+    { q: "print(abs(-4) + abs(2))", a: "6" },
+    { q: "print(round(0.956, 2))", a: "0.96" },
+    { q: "import numpy as np\nprint(np.abs(np.array([-1.5, 2])).tolist())", a: "[1.5, 2.0]" },
+    { q: "print(sum(w ** 2 for w in [1, -2]))", a: "5" },
+    { q: "print(sum(abs(w) for w in [1, -2]))", a: "3" },
+    { q: "import numpy as np\nprint(np.mean(np.array([1, 2, 3, 4])))", a: "2.5" },
+    { q: "print(max(0.0, -0.5))", a: "0.0" },
+    { q: "print((2 - 1) * 4 / 2)", a: "2.0" },
+    { q: "print(round(9.5 / 6, 2))", a: "1.58" },
+    { q: "print(10 / 4 - 2 * 0.5)", a: "1.5" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can write the ridge and lasso costs and say what each penalty adds",
+    "I can compute a ridge slope with Sxy / (Sxx + λ) and see it shrink",
+    "I can explain why the lasso reaches exactly zero and ridge does not",
+    "I know to leave the intercept unpenalised and to standardise features first",
+    "I can choose λ by comparing held-out error, not training error"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function checkUpdate(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 70.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 70.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', checkUpdate);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  checkUpdate();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "What does the ridge penalty add to the cost?",
+      opts: ["The sum of absolute weights", "The number of rows", "The sum of squared weights, times λ", "The learning rate"],
+      correct: 2,
+      explain: "Ridge adds λ times the squared weight, which punishes large weights and shrinks them."
+    },
+    {
+      q: "Which penalty can set a weight exactly to zero?",
+      opts: ["Ridge", "Lasso", "Neither, ever", "Both, always"],
+      correct: 1,
+      explain: "The absolute value in the lasso penalty has a corner at zero, so the best weight can land there exactly."
+    },
+    {
+      q: "Why does the lasso's absolute value create zeros?",
+      opts: [
+        "It squares the errors",
+        "It adds a column of ones",
+        "Its kink at zero can make the optimum land exactly on zero",
+        "It removes the intercept"
+      ],
+      correct: 2,
+      explain: "The corner at zero can pull the optimum onto zero, which the smooth squared penalty of ridge does not do."
+    },
+    {
+      q: "Why is the intercept usually left unpenalised?",
+      opts: [
+        "Penalising it would shrink the baseline level, not the feature effects",
+        "It is always zero",
+        "It must be the largest weight",
+        "Libraries forbid it"
+      ],
+      correct: 0,
+      explain: "The intercept sets the baseline. Shrinking it pulls every prediction toward zero for no good reason."
+    },
+    {
+      q: "With the data in this lesson, what happens to the ridge slope as λ grows?",
+      opts: ["It grows without limit", "It stays exactly 1.9", "It turns negative", "It shrinks toward zero"],
+      correct: 3,
+      explain: "The denominator Sxx + λ grows, so the slope Sxy / (Sxx + λ) falls toward zero."
+    },
+    {
+      q: "Why standardise features before applying a penalty?",
+      opts: [
+        "So that rows become columns",
+        "To remove the label",
+        "So the penalty treats each weight on a comparable scale",
+        "To double the learning rate"
+      ],
+      correct: 2,
+      explain: "Without scaling, the penalty depends on the units of each feature, not on how much each one matters."
+    },
+    {
+      q: "How is λ usually chosen?",
+      opts: [
+        "The largest value that fits",
+        "Always 1",
+        "By the alphabetical order of features",
+        "Validation on held-out rows, not training error"
+      ],
+      correct: 3,
+      explain: "Training error always favours the smallest penalty, so the choice must be checked on rows the model has not seen."
+    },
+    {
+      q: "Ridge regression with λ = 0 reduces to what?",
+      opts: ["Lasso", "Ordinary least squares", "Polynomial regression", "Logistic regression"],
+      correct: 1,
+      explain: "With no penalty, the cost is just the squared error, which is the ordinary least-squares fit from Day 67."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 70.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>

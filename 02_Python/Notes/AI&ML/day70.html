@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 70 — Regression Math Practice</title>
+<style>
+:root{
+  --ink:#1b2430;
+  --paper:#f6f3ea;
+  --panel:#ffffff;
+  --accent:#c05621;
+  --accent-soft:#f0dcc8;
+  --line:#d8d2c2;
+  --muted:#6b6459;
+  --good:#2f6d4f;
+  --bad:#b3432b;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-body); line-height:1.65; padding-bottom:60px;
+}
+.wrap{max-width:760px; margin:0 auto; padding:0 24px;}
+header{
+  background:var(--ink); color:var(--paper); padding:40px 24px 34px;
+  border-bottom:6px solid var(--accent);
+}
+header .wrap{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{
+  font-family:var(--font-mono); letter-spacing:2px; text-transform:uppercase;
+  font-size:12px; color:var(--accent); font-weight:bold;
+}
+h1{font-family:var(--font-display); font-size:32px; margin:4px 0 6px; font-weight:normal;}
+.subtitle{color:#cfc8b8; font-size:15px;}
+.goals{
+  margin-top:14px; padding:14px 18px; border-left:4px solid var(--accent);
+  background:rgba(255,255,255,0.06); color:#e9e3d4; font-size:14px; border-radius:0 6px 6px 0;
+}
+.goals ul{margin:6px 0 0 18px; padding:0;}
+section{margin-top:38px;}
+h2{
+  font-family:var(--font-display); font-size:22px; font-weight:normal;
+  border-bottom:2px solid var(--line); padding-bottom:8px; margin-bottom:16px;
+  display:flex; align-items:baseline; gap:10px;
+}
+h2 .num{font-family:var(--font-mono); color:var(--accent); font-size:16px;}
+p{margin:0 0 14px;}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:20px 22px; margin:16px 0;
+}
+.example-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:1px; text-transform:uppercase; background:var(--accent-soft);
+  color:var(--accent); padding:3px 9px; border-radius:3px; margin-bottom:10px;
+}
+.key{
+  border:2px solid var(--accent); border-radius:6px; padding:16px 20px; margin:18px 0;
+  background:#fffaf4;
+}
+.key strong.label{font-family:var(--font-mono); color:var(--accent); font-size:12px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px;}
+code{font-family:var(--font-mono); background:var(--accent-soft); padding:1px 5px; border-radius:3px; font-size:14px;}
+pre.code{
+  background:var(--ink); color:#f5efe3; font-family:var(--font-mono); font-size:15px;
+  padding:16px 18px; border-radius:6px; overflow-x:auto; margin:12px 0; line-height:1.6;
+}
+pre.output{
+  background:#1f2834; color:#8fd1ac; font-family:var(--font-mono); font-size:14px;
+  padding:12px 16px; border-radius:6px; margin:8px 0 18px; overflow-x:auto;
+}
+details{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  margin:12px 0; padding:0;
+}
+summary{
+  cursor:pointer; padding:14px 18px; font-weight:bold; list-style:none;
+  display:flex; justify-content:space-between; align-items:center;
+}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+"; color:var(--accent); font-size:20px;}
+details[open] summary::after{content:"–";}
+.details-body{padding:0 18px 18px; color:var(--muted); white-space:pre-line;}
+.solver{
+  background:var(--ink); color:var(--paper); border-radius:6px; padding:22px; margin-bottom:18px;
+}
+.solver h3{margin-top:0; font-family:var(--font-display); font-weight:normal; color:var(--accent-soft);}
+.solver-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+.solver input[type=number]{
+  width:110px; padding:8px; border-radius:4px; border:1px solid #444;
+  background:#2a3442; color:#fff; font-family:var(--font-mono); font-size:15px;
+}
+.solver button{
+  background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:4px; cursor:pointer; font-weight:bold; font-family:var(--font-body); margin:10px 8px 0 0;
+}
+.solver-out{margin-top:14px; font-family:var(--font-mono); font-size:14px; line-height:1.8; min-height:24px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.solver-out .ok{color:#8fd1ac;}
+.solver-out .warn{color:#f0a58c;}
+.solver-out .hi{color:#e8a86b;}
+.checklist{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px 22px; margin:14px 0;
+}
+.checklist label{display:block; padding:6px 0; cursor:pointer; font-size:15px;}
+.checklist input{margin-right:10px; transform:scale(1.15);}
+.result{
+  margin-top:14px; padding:12px 16px; border-radius:6px; font-size:15px; background:var(--accent-soft); color:var(--ink);
+}
+.quiz-q{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:18px; margin:14px 0;
+}
+.quiz-q p.question{font-weight:bold; margin-bottom:10px; white-space:pre-line;}
+.opt{
+  display:block; width:100%; text-align:left; padding:10px 14px; margin:6px 0;
+  border:1px solid var(--line); border-radius:4px; background:#fdfcf8;
+  cursor:pointer; font-family:var(--font-body); font-size:15px; color:var(--ink);
+}
+.opt:hover{border-color:var(--accent);}
+.opt:disabled{cursor:default;}
+.opt.correct{background:#e4f2ea; border-color:var(--good); color:var(--good); font-weight:bold;}
+.opt.wrong{background:#fbe7e1; border-color:var(--bad); color:var(--bad);}
+.feedback{margin-top:10px; font-size:14px; color:var(--muted);}
+.score{font-family:var(--font-mono); font-size:15px; margin-top:10px; color:var(--accent);}
+.tie-in{
+  border-left:4px solid var(--accent); padding:14px 18px; background:var(--accent-soft);
+  border-radius:0 6px 6px 0; margin-top:20px;
+}
+.tie-in strong{color:var(--accent);}
+footer{
+  max-width:760px; margin:50px auto 0; padding:20px 24px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px;
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px;}
+  h1{font-size:26px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Day 70 of 210 · Phase 3: Machine Learning</span>
+    <h1>Regression Math Practice</h1>
+    <div class="subtitle">~2 hours · Consolidates Days 65 to 69: slope, cost, gradient, matrix form and penalties</div>
+    <div class="goals">
+      By the end of today you should be able to:
+      <ul>
+        <li>Compute a least-squares slope and intercept from the sums, and check the answer with residuals</li>
+        <li>Work out the MSE cost and its gradients by hand for a given line</li>
+        <li>Take one gradient-descent step and check that the cost went down</li>
+        <li>Solve the normal equations for a two-weight model</li>
+        <li>Apply the ridge slope formula and say what the answer means</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">01</span> Why this matters for AI/ML</h2>
+  <p>The last five days added a lot of formulas in a row: the cost, the gradient, the matrix solution, polynomial features and penalties. Each one is simple on its own, but the model is only trustworthy if you can carry the arithmetic yourself on a small case. Today uses one tiny dataset throughout. Every number can be checked by hand, and by the code, before you rely on a library to do it for you.</p>
+</section>
+
+<section>
+  <h2><span class="num">02</span> The formulas in one place</h2>
+  <p>The dataset for the whole lesson is x = [1, 2, 3, 4] and y = [2, 4, 5, 8]. It has n = 4 rows, a mean x of 2.5 and a mean y of 4.75.</p>
+  <div class="key">
+    <strong class="label">Least-squares line, one feature</strong>
+    Sxx = sum of (x − x̄)², Sxy = sum of (x − x̄)(y − ȳ), then w = Sxy / Sxx and b = ȳ − w × x̄
+  </div>
+  <div class="key">
+    <strong class="label">MSE cost and gradients</strong>
+    J = (1/n) × sum of (y − ŷ)², where ŷ = w × x + b<br>
+    dJ/dw = −(2/n) × sum of x × (y − ŷ)<br>
+    dJ/db = −(2/n) × sum of (y − ŷ)
+  </div>
+  <div class="key">
+    <strong class="label">Gradient step and ridge slope</strong>
+    w ← w − lr × dJ/dw, b ← b − lr × dJ/db<br>
+    Ridge slope, one feature: w = Sxy / (Sxx + λ)
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">03</span> Least squares by hand, then checked</h2>
+  <p>The sums for this dataset are Sxx = 5.0 and Sxy = 9.5, so the slope is 9.5 / 5 = 1.9. The intercept is 4.75 − 1.9 × 2.5 = 0. The line is y-hat = 1.9x. Check it with the residuals, which are the errors on each row.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3, 4.0])
+y = np.array([2, 4, 5, 8.0])
+w, b = 1.9, 0.0
+res = y - (w * x + b)
+print([round(r, 2) for r in res.tolist()])
+print(round(float(np.sum(res ** 2)), 2))
+print(round(float(np.mean(res ** 2)), 3))</pre>
+  <pre class="output">[0.1, 0.2, -0.7, 0.4]
+0.7
+0.175
+0.175</pre>
+  <p>The residuals are 0.1, 0.2, −0.7 and 0.4, and they sum to zero, which is what a least-squares intercept guarantees. The sum of squared errors is 0.70 and the MSE is 0.175. Any other line gives a larger MSE on this data, which is the point of the closed form.</p>
+</section>
+
+<section>
+  <h2><span class="num">04</span> One gradient step by hand</h2>
+  <p>Start from the empty line, w = 0 and b = 0, which predicts 0 for every row. The residuals are then just the labels: 2, 4, 5 and 8. The gradients use those residuals with the x values.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3, 4.0])
+y = np.array([2, 4, 5, 8.0])
+w, b, lr = 0.0, 0.0, 0.01
+r = y - (w * x + b)
+dw = -(2 / 4) * np.sum(x * r)
+db = -(2 / 4) * np.sum(r)
+print(round(dw, 2), round(db, 2))
+w = w - lr * dw
+b = b - lr * db
+print(round(w, 3), round(b, 3))</pre>
+  <pre class="output">-28.5 -9.5
+0.285 0.095</pre>
+  <p>The gradient with respect to w is −28.5: the sum of x × y is 2 + 8 + 15 + 32 = 57, and multiplying by −2/4 gives −28.5. The gradient with respect to b is −9.5, which is −2/4 times the sum of the labels, 19. Both are negative, so the step increases w and b. With a learning rate of 0.01, the new line is w = 0.285 and b = 0.095.</p>
+  <p>Check the step. The MSE at the start was 27.25 (the mean of 4, 16, 25 and 64). After the step, the predictions are 0.38, 0.665, 0.95 and 1.235, and the MSE is about 18.98. The cost fell, as it should for a small enough step. Many steps are needed to reach the least-squares line of 1.9x.</p>
+</section>
+
+<section>
+  <h2><span class="num">05</span> Reading the gradient at the optimum</h2>
+  <p>At the least-squares line, the gradients are zero. Test this with the line y-hat = 1.9x from Section 03. The residuals there were 0.1, 0.2, −0.7 and 0.4. Their sum is 0.0, so dJ/db is zero. The weighted sum of x times the residuals is 0.1 + 0.4 − 2.1 + 1.6 = 0.0, so dJ/dw is zero too.</p>
+  <p>This gives a practical check. If your gradient is not close to zero at a claimed optimum, the line is not the optimum, whatever the fitting code printed. Gradient checks catch many bugs, including a wrong sign or a forgotten factor of 2.</p>
+</section>
+
+<section>
+  <h2><span class="num">06</span> The normal equations for two weights</h2>
+  <p>Matrix form from Day 67 gives the same answer in one step. Put a column of ones next to x, so the model is w × x + b. Then XᵀX and Xᵀy give two equations in two unknowns.</p>
+  <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3, 4.0])
+y = np.array([2, 4, 5, 8.0])
+X = np.column_stack([np.ones(4), x])
+A = X.T @ X
+c = X.T @ y
+print(A.tolist())
+print(c.tolist())
+sol = np.linalg.solve(A, c)
+print(round(float(sol[0]), 2) + 0.0, round(float(sol[1]), 2))</pre>
+  <pre class="output">[[4.0, 10.0], [10.0, 30.0]]
+[19.0, 57.0]
+0.0 1.9</pre>
+  <p>By hand, the determinant of [[4, 10], [10, 30]] is 4 × 30 − 10 × 10 = 20. The inverse is (1/20) × [[30, −10], [−10, 4]]. Multiplying by [19, 57] gives the intercept (30 × 19 − 10 × 57) / 20 = 0 and the slope (−10 × 19 + 4 × 57) / 20 = 38 / 20 = 1.9. The hand calculation and the solver agree, and both match the closed form from Section 03.</p>
+</section>
+
+<section>
+  <h2><span class="num">07</span> Worked examples</h2>
+  <div class="panel">
+    <p class="example-tag">ML — the MSE of a candidate line</p>
+    <pre class="code">import numpy as np
+
+x = np.array([1, 2, 3, 4.0])
+y = np.array([2, 4, 5, 8.0])
+w, b = 1.0, 1.0
+print(round(float(np.mean((y - (w * x + b)) ** 2)), 2))</pre>
+    <pre class="output">2.75</pre>
+    <p>The candidate line predicts 2, 3, 4 and 5. The residuals are 0, 1, 1 and 3, so the squared errors are 0, 1, 1 and 9. Their sum is 11, and dividing by n = 4 gives an MSE of 2.75. The line is far worse than 1.9x, whose MSE is 0.175, which is the point of the least-squares fit.</p>
+  </div>
+  <div class="panel">
+    <p class="example-tag">Business — a sales forecast from the fitted line</p>
+    <pre class="code">w = 1.9
+visits = 5
+print(round(w * visits, 2))</pre>
+    <pre class="output">9.5</pre>
+    <p>If sales per store rise by 1.9 for each visit, five visits forecast 9.5 units. The forecast is only as good as the fit. The MSE of 0.175 on the training rows is encouraging, but four rows are not enough to trust a forecast far outside the range 1 to 4.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span> Common mistakes</h2>
+  <div class="panel">
+    <p><strong>Mistake 1 — Mixing up the sums.</strong> Sxy uses the deviations from the means, not the raw values. Using raw x times raw y gives 57, not 9.5.</p>
+    <p><strong>Mistake 2 — Forgetting the 2/n factor.</strong> The gradient carries a factor of 2 from the square and a factor 1/n from the mean. Dropping either changes the step size, not just the scale.</p>
+    <p><strong>Mistake 3 — Stepping uphill.</strong> The gradient points uphill, so the update subtracts it. A positive gradient with a plus sign makes the cost grow.</p>
+    <p><strong>Mistake 4 — Calling the residuals' sum a proof.</strong> A zero sum of residuals shows the intercept is right, but not that the slope is. Check the x-weighted sum too.</p>
+    <p><strong>Mistake 5 — Rounding in the middle of a calculation.</strong> Round only the final answer. Rounding 1.5833 to 1.58 before multiplying can shift the next digit.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">09</span> Interactive: test a line</h2>
+  <div class="solver">
+    <h3>Try any line on this data</h3>
+    <p style="color:var(--paper); margin:0 0 6px;">Data: x = [1, 2, 3, 4], y = [2, 4, 5, 8]. Enter a slope w and intercept b.</p>
+    <div class="solver-row">
+      <label for="tlW">w</label>
+      <input type="number" id="tlW" step="0.1" value="0">
+      <label for="tlB">b</label>
+      <input type="number" id="tlB" step="0.1" value="0">
+      <button type="button" id="tlBtn">Compute</button>
+    </div>
+    <div class="solver-out" id="tlOut"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">10</span> Predict the output</h2>
+  <p>Work out each answer before you open it.</p>
+  <div id="practice"></div>
+</section>
+
+<section>
+  <h2><span class="num">11</span> Checklist</h2>
+  <div class="checklist" id="checklist"></div>
+  <div class="result" id="checkResult"></div>
+</section>
+
+<section>
+  <h2><span class="num">12</span> Quiz</h2>
+  <div id="quiz"></div>
+  <div class="score" id="score">Score: 0 / 8</div>
+</section>
+
+<div class="tie-in">
+  <strong>Looking ahead.</strong> Day 71 is Your First Complete Model, where the whole pipeline comes together: split the data, scale the features, fit a regression, and evaluate it on held-out rows. Every formula you checked today sits inside that pipeline.
+</div>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding:0;">Day 70 of 210 · AI &amp; ML Course · Regression Math Practice</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Test a line ----------
+  const X = [1, 2, 3, 4], Y = [2, 4, 5, 8];
+  const wIn = document.getElementById('tlW');
+  const bIn = document.getElementById('tlB');
+  const tlBtn = document.getElementById('tlBtn');
+  const tlOut = document.getElementById('tlOut');
+
+  function testLine(){
+    const w = Number(wIn.value) || 0;
+    const b = Number(bIn.value) || 0;
+    const n = X.length;
+    let sse = 0, dw = 0, db = 0;
+    const res = [];
+    for (let i = 0; i < n; i++) {
+      const r = Y[i] - (w * X[i] + b);
+      res.push(r);
+      sse += r * r;
+      dw += X[i] * r;
+      db += r;
+    }
+    const mse = sse / n;
+    dw = -(2 / n) * dw;
+    db = -(2 / n) * db;
+    let msg = 'residuals = [' + res.map(r => r.toFixed(2)).join(', ') + ']<br>';
+    msg += 'MSE = <span class="hi">' + mse.toFixed(3) + '</span><br>';
+    msg += 'dJ/dw = <span class="hi">' + dw.toFixed(2) + '</span>, dJ/db = <span class="hi">' + db.toFixed(2) + '</span><br>';
+    if (Math.abs(dw) < 1e-9 && Math.abs(db) < 1e-9) {
+      msg += '<span class="ok">Both gradients are zero: this is the least-squares line.</span>';
+    } else {
+      msg += '<span class="warn">Gradients are not zero: a gradient step would still change w and b.</span>';
+    }
+    tlOut.innerHTML = msg;
+  }
+  tlBtn.addEventListener('click', testLine);
+  wIn.addEventListener('input', testLine);
+  bIn.addEventListener('input', testLine);
+  testLine();
+
+  // ---------- Practice set ----------
+  const practiceData = [
+    { q: "print(10 / 4)", a: "2.5" },
+    { q: "import numpy as np\nprint(np.sum(np.array([1, 2, 3]) * np.array([4, 5, 6])))", a: "32" },
+    { q: "print(sum([2, 4, 5, 8]) / 4)", a: "4.75" },
+    { q: "print(round(2 * 4 / 4, 2))", a: "2.0" },
+    { q: "import numpy as np\nprint(np.array([[4, 10], [10, 30]]).shape)", a: "(2, 2)" },
+    { q: "print(-(2 / 4) * 57)", a: "-28.5" },
+    { q: "print(round(0.01 * 28.5, 3))", a: "0.285" },
+    { q: "print(round(0 - 0.01 * (-9.5), 3))", a: "0.095" },
+    { q: "print(round(sum([0.1 ** 2, 0.2 ** 2, 0.7 ** 2, 0.4 ** 2]), 2))", a: "0.7" },
+    { q: "print(round(0.7 / 4, 3))", a: "0.175" },
+    { q: "print(round(1.9 * 3 + 0.0, 2))", a: "5.7" },
+    { q: "print(30 * 19 - 10 * 57)", a: "0" }
+  ];
+  const practiceEl = document.getElementById('practice');
+  practiceData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginBottom = '10px';
+    const label = document.createElement('p');
+    label.innerHTML = '<strong>' + (i + 1) + '.</strong>';
+    const pre = document.createElement('pre');
+    pre.className = 'code';
+    pre.style.margin = '0 0 10px';
+    pre.textContent = item.q;
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Reveal output';
+    const body = document.createElement('div');
+    body.className = 'details-body';
+    body.textContent = item.a;
+    det.appendChild(sum);
+    det.appendChild(body);
+    box.appendChild(label);
+    box.appendChild(pre);
+    box.appendChild(det);
+    practiceEl.appendChild(box);
+  });
+
+  // ---------- Checklist ----------
+  const steps = [
+    "I can compute a least-squares slope and intercept from Sxy and Sxx, and check it with residuals",
+    "I can work out the MSE and both gradients for a given line by hand",
+    "I can take one gradient step and confirm the cost went down",
+    "I can solve the two-weight normal equations and match the closed form",
+    "I can apply the ridge slope formula and say what the shrinkage means"
+  ];
+  const checkEl = document.getElementById('checklist');
+  const resultEl = document.getElementById('checkResult');
+  const boxes = [];
+  function checkUpdate(){
+    const done = boxes.filter(b => b.checked).length;
+    resultEl.textContent = done === boxes.length
+      ? 'All ' + boxes.length + ' items ticked. You are ready for Day 71.'
+      : done + ' of ' + boxes.length + ' ticked. Revisit the unticked items with a fresh example before Day 71.';
+  }
+  steps.forEach(function(s, i){
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk' + i;
+    cb.addEventListener('change', checkUpdate);
+    boxes.push(cb);
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(s));
+    checkEl.appendChild(lab);
+  });
+  checkUpdate();
+
+  // ---------- Quiz ----------
+  const quizData = [
+    {
+      q: "What is the least-squares slope for x = [1, 2, 3, 4] and y = [2, 4, 5, 8]?",
+      opts: ["1.5", "1.9", "2.5", "4.75"],
+      correct: 1,
+      explain: "Sxy = 9.5 and Sxx = 5.0, so the slope is 9.5 / 5.0 = 1.9."
+    },
+    {
+      q: "What is the sum of squared errors for the line y-hat = 1.9x?",
+      opts: ["0.70", "27.25", "0.175", "4.75"],
+      correct: 0,
+      explain: "The residuals are 0.1, 0.2, −0.7 and 0.4. Their squares sum to 0.70, and the MSE is 0.70 / 4 = 0.175."
+    },
+    {
+      q: "At w = 0 and b = 0, what is dJ/dw for the MSE cost on these data?",
+      opts: ["−28.5", "28.5", "−9.5", "0"],
+      correct: 0,
+      explain: "The residuals are the labels, and −(2/4) × (1×2 + 2×4 + 3×5 + 4×8) = −(2/4) × 57 = −28.5."
+    },
+    {
+      q: "Why does a gradient step subtract the gradient?",
+      opts: [
+        "It keeps weights positive",
+        "The gradient points uphill, so moving downhill means subtracting it",
+        "It removes the intercept",
+        "It doubles the cost"
+      ],
+      correct: 1,
+      explain: "The gradient gives the direction in which the cost grows fastest, so the update moves the other way."
+    },
+    {
+      q: "What is XᵀX for a column of ones and x = [1, 2, 3, 4]?",
+      opts: ["[[1, 2], [3, 4]]", "[[4, 4], [4, 4]]", "[[4, 10], [10, 30]]", "[[30, 10], [10, 4]]"],
+      correct: 2,
+      explain: "The entries are n = 4, the sum of x = 10, and the sum of x² = 30."
+    },
+    {
+      q: "After one gradient step with learning rate 0.01 from w = 0, what is the new w?",
+      opts: ["0.00", "0.285", "−28.5", "1.9"],
+      correct: 1,
+      explain: "w ← 0 − 0.01 × (−28.5) = 0.285. The step moves w in the direction that lowers the cost."
+    },
+    {
+      q: "Which quantity is zero at the least-squares optimum?",
+      opts: ["The cost", "The intercept", "The learning rate", "The gradients"],
+      correct: 3,
+      explain: "At the optimum, both gradients are zero. The cost is not zero, since the residuals are still nonzero."
+    },
+    {
+      q: "Why is the MSE after one step (about 18.98) lower than at the start (27.25)?",
+      opts: [
+        "The labels were rounded",
+        "Pandas changed the data",
+        "The learning rate was ignored",
+        "The step moved w and b downhill along the gradient"
+      ],
+      correct: 3,
+      explain: "A small step against the gradient lowers the cost, which is the whole idea of gradient descent."
+    }
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  let answered = 0, correctCount = 0;
+
+  quizData.forEach(function(item, i){
+    const box = document.createElement('div');
+    box.className = 'quiz-q';
+    const q = document.createElement('p');
+    q.className = 'question';
+    q.textContent = (i + 1) + '. ' + item.q;
+    box.appendChild(q);
+
+    const buttons = [];
+    item.opts.forEach(function(opt, j){
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.type = 'button';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        if (box.dataset.done) return;
+        box.dataset.done = '1';
+        buttons.forEach(b => b.disabled = true);
+        answered++;
+        if (j === item.correct) {
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+        }
+        const fb = document.createElement('div');
+        fb.className = 'feedback';
+        fb.textContent = item.explain;
+        box.appendChild(fb);
+        scoreEl.textContent = 'Score: ' + correctCount + ' / ' + quizData.length +
+          (answered === quizData.length ? ' — finished. Review any red answers before Day 71.' : '');
+      });
+      buttons.push(btn);
+      box.appendChild(btn);
+    });
+    quizEl.appendChild(box);
+  });
+})();
+</script>
+
+</body>
+</html>
